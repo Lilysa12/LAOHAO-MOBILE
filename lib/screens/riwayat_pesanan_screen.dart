@@ -1,0 +1,179 @@
+import 'package:flutter/material.dart';
+
+// 1. Pastikan Nama Class adalah RiwayatPesananScreen
+class RiwayatPesananScreen extends StatelessWidget {
+  const RiwayatPesananScreen({super.key});
+
+  @override
+  Widget build(BuildContext context) {
+    final Color primaryRed = const Color(0xFF750300);
+    final Color darkGreen = const Color(0xFF165C39);
+
+    // Dummy Data Riwayat sesuai desain gambar
+    final List<Map<String, dynamic>> historyOrders = [
+      {
+        'id': '#LH-992705',
+        'title': 'Sarapan Klasik Lao-Hao',
+        'date': '10 Nov 2024, 14:20',
+        'status': 'SELESAI',
+        'itemsCount': 2,
+        'total': 'Rp 48.500',
+      },
+      {
+        'id': '#LH-991822',
+        'title': 'Nasi Lemak Special',
+        'date': '08 Nov 2024, 12:45',
+        'status': 'SELESAI',
+        'itemsCount': 3,
+        'total': 'Rp 72.000',
+      },
+      {
+        'id': '#LH-987701',
+        'title': 'Teh Tarik',
+        'date': '05 Nov 2024, 16:10',
+        'status': 'DIBATALKAN',
+        'itemsCount': 2,
+        'total': 'Rp 18.000',
+      },
+    ];
+
+    return ListView(
+      physics: const BouncingScrollPhysics(),
+      padding: const EdgeInsets.symmetric(horizontal: 20, vertical: 10),
+      children: [
+        // Judul & Filter sesuai gambar
+        Row(
+          mainAxisAlignment: MainAxisAlignment.spaceBetween,
+          children: [
+            const Text('Riwayat Pesanan', 
+              style: TextStyle(fontWeight: FontWeight.w900, fontSize: 18)),
+            Row(
+              children: [
+                Icon(Icons.filter_list, color: primaryRed, size: 16),
+                const SizedBox(width: 4),
+                Text('Filter', 
+                  style: TextStyle(color: primaryRed, fontWeight: FontWeight.bold, fontSize: 12)),
+              ],
+            )
+          ],
+        ),
+        const SizedBox(height: 16),
+
+        // Memetakan data ke widget kartu
+        ...historyOrders.map((order) => _buildHistoryCard(context, order, primaryRed, darkGreen)).toList(),
+        
+        const SizedBox(height: 30),
+      ],
+    );
+  }
+
+  Widget _buildHistoryCard(BuildContext context, Map<String, dynamic> order, Color primaryRed, Color darkGreen) {
+    bool isSelesai = order['status'] == 'SELESAI';
+
+    return Container(
+      margin: const EdgeInsets.only(bottom: 16),
+      padding: const EdgeInsets.all(16),
+      decoration: BoxDecoration(
+        color: Colors.white,
+        borderRadius: BorderRadius.circular(16),
+        boxShadow: [
+          BoxShadow(color: Colors.black.withOpacity(0.04), blurRadius: 10, offset: const Offset(0, 4))
+        ],
+      ),
+      child: Column(
+        children: [
+          Row(
+            crossAxisAlignment: CrossAxisAlignment.start,
+            children: [
+              // Gambar dari backend (placeholder)
+              Container(
+                width: 55, height: 55,
+                decoration: BoxDecoration(color: Colors.grey.shade200, borderRadius: BorderRadius.circular(10)),
+                child: const Center(child: Icon(Icons.image, color: Colors.grey)),
+              ),
+              const SizedBox(width: 12),
+              Expanded(
+                child: Column(
+                  crossAxisAlignment: CrossAxisAlignment.start,
+                  children: [
+                    Text(order['id'], style: const TextStyle(color: Colors.grey, fontSize: 10, fontWeight: FontWeight.w800)),
+                    const SizedBox(height: 2),
+                    Text(order['title'], style: const TextStyle(fontWeight: FontWeight.w800, fontSize: 14)),
+                    const SizedBox(height: 2),
+                    Text(order['date'], style: const TextStyle(color: Colors.grey, fontSize: 11)),
+                  ],
+                ),
+              ),
+              // Status Badge
+              Container(
+                padding: const EdgeInsets.symmetric(horizontal: 10, vertical: 4),
+                decoration: BoxDecoration(
+                  color: isSelesai ? const Color(0xFFE6F4EA) : const Color(0xFFFDE8E8),
+                  borderRadius: BorderRadius.circular(12),
+                ),
+                child: Text(
+                  order['status'], 
+                  style: TextStyle(color: isSelesai ? darkGreen : primaryRed, fontSize: 9, fontWeight: FontWeight.w900)
+                ),
+              ),
+            ],
+          ),
+          const SizedBox(height: 16),
+          Row(
+            mainAxisAlignment: MainAxisAlignment.spaceBetween,
+            children: [
+              Row(
+                children: [
+                  // Icon Items dari assets/icons/items.png
+                  Image.asset(
+                    'assets/icons/items.png', 
+                    width: 18, height: 18, color: Colors.grey.shade600,
+                    errorBuilder: (c, e, s) => Icon(Icons.restaurant_menu, size: 18, color: Colors.grey.shade600),
+                  ),
+                  const SizedBox(width: 8),
+                  Text('${order['itemsCount']} Items', 
+                    style: TextStyle(color: Colors.grey.shade600, fontSize: 12, fontWeight: FontWeight.w600)),
+                ],
+              ),
+              Column(
+                crossAxisAlignment: CrossAxisAlignment.end,
+                children: [
+                  const Text('Total Bayar', style: TextStyle(color: Colors.grey, fontSize: 10)),
+                  Text(order['total'], 
+                    style: TextStyle(color: primaryRed, fontWeight: FontWeight.w900, fontSize: 15)),
+                ],
+              ),
+            ],
+          ),
+          const SizedBox(height: 16),
+          Row(
+            children: [
+              Expanded(
+                child: OutlinedButton(
+                  onPressed: () {},
+                  style: OutlinedButton.styleFrom(
+                    side: BorderSide(color: Colors.grey.shade300, width: 1.5),
+                    shape: RoundedRectangleBorder(borderRadius: BorderRadius.circular(8)),
+                  ),
+                  child: const Text('Detail', style: TextStyle(color: Colors.black87, fontWeight: FontWeight.w800)),
+                ),
+              ),
+              const SizedBox(width: 12),
+              Expanded(
+                child: ElevatedButton(
+                  onPressed: () {},
+                  style: ElevatedButton.styleFrom(
+                    backgroundColor: primaryRed,
+                    shape: RoundedRectangleBorder(borderRadius: BorderRadius.circular(8)),
+                    elevation: 0,
+                  ),
+                  child: const Text('Pesan Lagi', style: TextStyle(color: Colors.white, fontWeight: FontWeight.w800)),
+                ),
+              ),
+            ],
+          )
+        ],
+      ),
+    );
+  }
+}
