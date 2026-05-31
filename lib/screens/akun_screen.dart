@@ -1,62 +1,319 @@
 import 'package:flutter/material.dart';
-import 'edit_profil_screen.dart'; // Import halaman Edit Profil yang baru dibuat
+import 'edit_profil_screen.dart';
+import 'metode_pembayaran_screen.dart';
+import 'syarat_ketentuan_screen.dart';
+import 'voucher_screen.dart';
+import 'bantuan_screen.dart';
 
-class AkunScreen extends StatefulWidget {
-  const AkunScreen({super.key});
-
-  @override
-  State<AkunScreen> createState() => _AkunScreenState();
-}
-
-class _AkunScreenState extends State<AkunScreen> {
-  // Variabel untuk Bottom Navigation (Akun ada di index 4)
-  int _currentIndex = 4;
+class AkunScreen extends StatelessWidget {
+  const AkunScreen({Key? key}) : super(key: key);
 
   @override
   Widget build(BuildContext context) {
+    // =========================================================================
+    // [TODO: KONEK API] 1. VARIABEL PENAMPUNG DATA
+    // Nanti semua variabel di bawah ini tidak lagi di-hardcode,
+    // melainkan diambil dari model data (misal: userModel.nama, userModel.poin)
+    // =========================================================================
+
+    final String avatarUrl = 'https://randomuser.me/api/portraits/men/32.jpg';
+    final String userName = 'Budi Santoso';
+    final String userContact = 'budi.santoso@email.com • +62 812 3456 789';
+    final String totalHemat = 'Rp 125.000'; // Format uang dari backend
+    final String totalPoin = '2,450';
+    final int newVoucherCount =
+        3; // Angka dinamis dari jumlah voucher yang belum dibaca
+    final String appVersion = '2.4.1'; // Bisa pakai package_info_plus nantinya
+
     return Scaffold(
-      backgroundColor: const Color(0xFFFAF9F8), // Warna krem sangat muda sesuai palet
+      backgroundColor: const Color(0xFFF9F9F9),
       appBar: AppBar(
         backgroundColor: Colors.transparent,
         elevation: 0,
         leading: IconButton(
-          icon: const Icon(Icons.arrow_back, color: Color(0xFFA31D1D)),
-          onPressed: () {}, // Nanti diisi untuk kembali ke Home
+          icon: const Icon(Icons.arrow_back, color: Color(0xFF981A1A)),
+          onPressed: () => Navigator.pop(context),
         ),
         title: const Text(
           'AKUN',
-          style: TextStyle(color: Color(0xFFA31D1D), fontWeight: FontWeight.bold, fontSize: 16, letterSpacing: 1),
+          style: TextStyle(
+            color: Color(0xFF981A1A),
+            fontWeight: FontWeight.bold,
+          ),
         ),
+        centerTitle: false,
       ),
       body: SingleChildScrollView(
         child: Padding(
-          padding: const EdgeInsets.symmetric(horizontal: 24.0),
+          padding: const EdgeInsets.all(20.0),
           child: Column(
             crossAxisAlignment: CrossAxisAlignment.center,
             children: [
-              const SizedBox(height: 20),
-              _buildProfileHeader(),
+              // --- Bagian Profil ---
+              Stack(
+                alignment: Alignment.bottomRight,
+                children: [
+                  CircleAvatar(
+                    radius: 50,
+                    // [TODO: KONEK API] 2. Mengambil URL gambar profil dari database
+                    backgroundImage: NetworkImage(avatarUrl),
+                  ),
+                  Container(
+                    decoration: const BoxDecoration(
+                      color: Color(0xFF981A1A),
+                      shape: BoxShape.circle,
+                    ),
+                    padding: const EdgeInsets.all(8),
+                    child: const Icon(
+                      Icons.edit,
+                      color: Colors.white,
+                      size: 18,
+                    ),
+                  ),
+                ],
+              ),
+              const SizedBox(height: 16),
+              Text(
+                // [TODO: KONEK API] 3. Menampilkan Nama User
+                userName,
+                style: const TextStyle(
+                  fontSize: 22,
+                  fontWeight: FontWeight.bold,
+                  color: Colors.black87,
+                ),
+              ),
+              const SizedBox(height: 4),
+              Text(
+                // [TODO: KONEK API] 4. Menampilkan Email dan No HP User
+                userContact,
+                style: const TextStyle(fontSize: 13, color: Colors.grey),
+              ),
+              const SizedBox(height: 24),
+
+              // --- Bagian Poin & Hemat ---
+              Row(
+                children: [
+                  Expanded(
+                    child: Container(
+                      padding: const EdgeInsets.all(16),
+                      decoration: BoxDecoration(
+                        color: const Color(0xFFF2F7F5),
+                        borderRadius: BorderRadius.circular(12),
+                      ),
+                      child: Row(
+                        children: [
+                          Container(
+                            padding: const EdgeInsets.all(8),
+                            decoration: const BoxDecoration(
+                              color: Color(0xFF2C5E4A),
+                              shape: BoxShape.circle,
+                            ),
+                            child: const Icon(
+                              Icons.account_balance_wallet,
+                              color: Colors.white,
+                              size: 20,
+                            ),
+                          ),
+                          const SizedBox(width: 12),
+                          Column(
+                            crossAxisAlignment: CrossAxisAlignment.start,
+                            children: [
+                              const Text(
+                                'Hemat',
+                                style: TextStyle(
+                                  fontSize: 12,
+                                  color: Colors.black54,
+                                ),
+                              ),
+                              Text(
+                                // [TODO: KONEK API] 5. Menampilkan Data Total Hemat
+                                totalHemat,
+                                style: const TextStyle(
+                                  fontSize: 16,
+                                  fontWeight: FontWeight.bold,
+                                  color: Colors.black87,
+                                ),
+                              ),
+                            ],
+                          ),
+                        ],
+                      ),
+                    ),
+                  ),
+                  const SizedBox(width: 16),
+                  Expanded(
+                    child: Container(
+                      padding: const EdgeInsets.all(16),
+                      decoration: BoxDecoration(
+                        color: const Color(0xFFFFC107),
+                        borderRadius: BorderRadius.circular(12),
+                      ),
+                      child: Row(
+                        children: [
+                          const Icon(
+                            Icons.workspace_premium_outlined,
+                            color: Colors.black87,
+                            size: 28,
+                          ),
+                          const SizedBox(width: 12),
+                          Column(
+                            crossAxisAlignment: CrossAxisAlignment.start,
+                            children: [
+                              const Text(
+                                'POIN TERSEDIA',
+                                style: TextStyle(
+                                  fontSize: 10,
+                                  fontWeight: FontWeight.bold,
+                                  color: Colors.black87,
+                                ),
+                              ),
+                              Text(
+                                // [TODO: KONEK API] 6. Menampilkan Data Poin dari Database
+                                totalPoin,
+                                style: const TextStyle(
+                                  fontSize: 18,
+                                  fontWeight: FontWeight.bold,
+                                  color: Colors.black87,
+                                ),
+                              ),
+                            ],
+                          ),
+                        ],
+                      ),
+                    ),
+                  ),
+                ],
+              ),
               const SizedBox(height: 32),
-              _buildWalletCards(),
-              const SizedBox(height: 32),
-              
-              // Teks PENGATURAN AKUN
+
+              // --- Bagian Menu ---
               const Align(
                 alignment: Alignment.centerLeft,
                 child: Text(
                   'PENGATURAN AKUN',
-                  style: TextStyle(fontSize: 12, fontWeight: FontWeight.bold, color: Colors.black54, letterSpacing: 1),
+                  style: TextStyle(
+                    fontSize: 13,
+                    fontWeight: FontWeight.bold,
+                    letterSpacing: 1.2,
+                    color: Colors.grey,
+                  ),
                 ),
               ),
-              const SizedBox(height: 16),
-              _buildSettingsList(context),
-              
-              const SizedBox(height: 40),
-              const Text(
-                'LAO-HAO APP VERSION 2.4.1',
-                style: TextStyle(fontSize: 10, color: Colors.grey, letterSpacing: 1.5, fontWeight: FontWeight.w600),
+              const SizedBox(height: 12),
+              Container(
+                decoration: BoxDecoration(
+                  color: Colors.white,
+                  borderRadius: BorderRadius.circular(16),
+                  boxShadow: [
+                    BoxShadow(
+                      color: Colors.grey.withOpacity(0.05),
+                      blurRadius: 10,
+                      offset: const Offset(0, 5),
+                    ),
+                  ],
+                ),
+                child: Column(
+                  children: [
+                    _buildMenuItem(
+                      icon: Icons.person_outline,
+                      title: 'Edit Profil',
+                      onTap: () {
+                        // Perintah untuk pindah ke halaman EditProfilScreen
+                        Navigator.push(
+                          context,
+                          MaterialPageRoute(
+                            builder: (context) => const EditProfilScreen(),
+                          ),
+                        );
+                      },
+                    ),
+                    _buildDivider(),
+                    _buildMenuItem(
+                      icon: Icons.payment,
+                      title: 'Metode Pembayaran',
+                      onTap: () {
+                        Navigator.push(
+                          context,
+                          MaterialPageRoute(
+                            // Panggil class dari metode_pembayaran_screen.dart
+                            builder: (context) =>
+                                const MetodePembayaranScreen(),
+                          ),
+                        );
+                      },
+                    ),
+                    _buildDivider(),
+                    _buildMenuItem(
+                      icon: Icons.confirmation_number_outlined,
+                      title: 'Voucher Saya',
+                      // [TODO: KONEK API] 8. Menampilkan jumlah voucher baru jika ada
+                      badgeText: newVoucherCount > 0
+                          ? '$newVoucherCount BARU'
+                          : null,
+                      onTap: () {
+                        // Routing ke halaman VoucherScreen
+                        Navigator.push(
+                          context,
+                          MaterialPageRoute(
+                            builder: (context) => const VoucherScreen(),
+                          ),
+                        );
+                      },
+                    ),
+                    _buildDivider(),
+                    _buildMenuItem(
+                      icon: Icons.help_outline,
+                      title: 'Bantuan',
+                      onTap: () {
+                        Navigator.push(
+                          context,
+                          MaterialPageRoute(
+                            builder: (context) => const BantuanScreen(),
+                          ),
+                        );
+                      },
+                    ),
+                    _buildDivider(),
+                    _buildMenuItem(
+                      icon: Icons.description_outlined,
+                      title: 'Syarat & Ketentuan',
+                      onTap: () {
+                        Navigator.push(
+                          context,
+                          MaterialPageRoute(
+                            builder: (context) => const SyaratKetentuanScreen(),
+                          ),
+                        );
+                      },
+                    ),
+                    _buildDivider(),
+                    _buildMenuItem(
+                      icon: Icons.logout,
+                      title: 'Keluar',
+                      isDestructive:
+                          true, // Biar teksnya warna merah (kalau ada parameternya)
+                      onTap: () {
+                        _showLogoutDialog(
+                          context,
+                        ); // <--- Panggil popup-nya di sini
+                      },
+                    ),
+                  ],
+                ),
               ),
-              const SizedBox(height: 40),
+
+              const SizedBox(height: 32),
+
+              Text(
+                'LAO-HAO APP VERSION $appVersion',
+                style: const TextStyle(
+                  fontSize: 11,
+                  letterSpacing: 1.5,
+                  fontWeight: FontWeight.bold,
+                  color: Colors.black26,
+                ),
+              ),
+              const SizedBox(height: 20),
             ],
           ),
         ),
@@ -64,246 +321,175 @@ class _AkunScreenState extends State<AkunScreen> {
     );
   }
 
-  // --- WIDGET KOMPONEN ---
-
-  Widget _buildProfileHeader() {
-    return Column(
-      children: [
-        Stack(
-          alignment: Alignment.center, 
-          clipBehavior: Clip.none, 
-          children: [
-            // Foto Profil (Placeholder)
-            Container(
-              width: 100,
-              height: 100,
-              decoration: BoxDecoration(
-                color: Colors.grey.shade300,
-                shape: BoxShape.circle,
-                border: Border.all(color: Colors.white, width: 4),
-                boxShadow: [
-                  BoxShadow(
-                    color: Colors.black.withOpacity(0.08), 
-                    blurRadius: 15, 
-                    offset: const Offset(0, 5)
-                  )
-                ]
-              ),
-              child: const Icon(Icons.person, size: 60, color: Colors.grey), 
-            ),
-            // Tombol Edit kecil merah di sudut kanan bawah
-            Positioned(
-              bottom: 0,
-              right: 0,
-              child: Container(
-                width: 32, 
-                height: 32, 
-                padding: const EdgeInsets.all(6),
-                decoration: BoxDecoration(
-                  color: const Color(0xFFA31D1D),
-                  shape: BoxShape.circle,
-                  border: Border.all(color: Colors.white, width: 2),
-                ),
-                child: const Icon(Icons.edit, size: 14, color: Colors.white), 
-              ),
-            ),
-          ],
+  // Widget builder helper untuk memperingkas kodingan list menu
+  Widget _buildMenuItem({
+    required IconData icon,
+    required String title,
+    String? badgeText,
+    bool isDestructive = false,
+    required VoidCallback onTap,
+  }) {
+    final color = isDestructive ? const Color(0xFF981A1A) : Colors.black87;
+    return ListTile(
+      leading: Icon(icon, color: color),
+      title: Text(
+        title,
+        style: TextStyle(
+          fontWeight: FontWeight.w600,
+          color: color,
+          fontSize: 15,
         ),
-        const SizedBox(height: 16),
-        const Text(
-          'Budi Santoso',
-          style: TextStyle(fontSize: 22, fontWeight: FontWeight.bold, color: Colors.black87),
-        ),
-        const SizedBox(height: 4),
-        const Text(
-          'budi.santoso@email.com • +62 812 3456 789',
-          style: TextStyle(fontSize: 12, color: Colors.black54),
-        ),
-      ],
-    );
-  }
-
-  Widget _buildWalletCards() {
-    return Row(
-      children: [
-        // Kartu Hemat (Kiri) - Dikembalikan ke desain awal (terang) agar ikon hijau aslinya terlihat
-        Expanded(
-          child: Container(
-            padding: const EdgeInsets.all(16),
-            decoration: BoxDecoration(
-              color: const Color(0xFFF5F5F5), // Background abu-abu terang
-              borderRadius: BorderRadius.circular(16),
-            ),
-            child: Row(
-              children: [
-                // PROPERTI COLOR DIHAPUS agar warna hijau dari hemat.png aslimu keluar!
-                Image.asset('assets/icons/hemat.png', width: 32, height: 32),
-                const SizedBox(width: 12),
-                Column(
-                  crossAxisAlignment: CrossAxisAlignment.start,
-                  children: const [
-                    Text('Hemat', style: TextStyle(fontSize: 10, color: Colors.black54)),
-                    Text('Rp 125rd', style: TextStyle(fontSize: 14, fontWeight: FontWeight.bold, color: Colors.black87)),
-                  ],
-                )
-              ],
-            ),
-          ),
-        ),
-        const SizedBox(width: 16),
-        // Kartu Poin (Kanan)
-        Expanded(
-          child: Container(
-            padding: const EdgeInsets.all(16),
-            decoration: BoxDecoration(
-              color: const Color(0xFFFFC627), // Warna kuning sesuai palet
-              borderRadius: BorderRadius.circular(16),
-              boxShadow: [
-                BoxShadow(color: const Color(0xFFFFC627).withOpacity(0.3), blurRadius: 10, offset: const Offset(0, 4))
-              ]
-            ),
-            child: Row(
-              children: [
-                // PROPERTI COLOR DIHAPUS agar ikon poin.png aslimu keluar!
-                Image.asset('assets/icons/poin.png', width: 32, height: 32),
-                const SizedBox(width: 12),
-                Column(
-                  crossAxisAlignment: CrossAxisAlignment.start,
-                  children: const [
-                    Text('POIN TERSEDIA', style: TextStyle(fontSize: 9, fontWeight: FontWeight.bold, color: Colors.black87)),
-                    Text('2,450', style: TextStyle(fontSize: 18, fontWeight: FontWeight.bold, color: Colors.black87)),
-                  ],
-                )
-              ],
-            ),
-          ),
-        ),
-      ],
-    );
-  }
-
-  Widget _buildSettingsList(BuildContext context) {
-    return Container(
-      decoration: BoxDecoration(
-        color: Colors.white,
-        borderRadius: BorderRadius.circular(20),
-        boxShadow: [
-          BoxShadow(color: Colors.black.withOpacity(0.02), blurRadius: 10, offset: const Offset(0, 5))
-        ]
       ),
-      child: Column(
+      trailing: Row(
+        mainAxisSize: MainAxisSize.min,
         children: [
-          _buildListItem('assets/icons/profil.png', 'Edit Profil', onTap: () {
-            Navigator.push(context, MaterialPageRoute(builder: (context) => const EditProfilScreen()));
-          }),
-          _buildDivider(),
-          _buildListItem('assets/icons/alamat.png', 'Alamat Tersimpan'),
-          _buildDivider(),
-          _buildListItem('assets/icons/metodePembayaran.png', 'Metode Pembayaran'),
-          _buildDivider(),
-          _buildListItem('assets/icons/voucherSaya.png', 'Voucher Saya'),
-          _buildDivider(),
-          _buildListItem('assets/icons/bantuan.png', 'Bantuan & Pusat Dukungan'),
-          _buildDivider(),
-          _buildListItem('assets/icons/syaratKetentuan.png', 'Syarat & Ketentuan'),
-          _buildDivider(),
-          // Teks "Keluar" tetap merah, tapi ikonnya mengambil warna asli dari file PNG
-          _buildListItem('assets/icons/keluar.png', 'Keluar', isRed: true),
+          if (badgeText != null)
+            Container(
+              padding: const EdgeInsets.symmetric(horizontal: 8, vertical: 4),
+              margin: const EdgeInsets.only(right: 8),
+              decoration: BoxDecoration(
+                color: const Color(0xFF981A1A),
+                borderRadius: BorderRadius.circular(12),
+              ),
+              child: Text(
+                badgeText,
+                style: const TextStyle(
+                  color: Colors.white,
+                  fontSize: 10,
+                  fontWeight: FontWeight.bold,
+                ),
+              ),
+            ),
+          const Icon(Icons.chevron_right, color: Colors.grey),
         ],
       ),
-    );
-  }
-
-  // Fungsi pembantu untuk membuat baris menu
-  Widget _buildListItem(String iconPath, String title, {bool isRed = false, Widget? trailing, VoidCallback? onTap}) {
-    return InkWell(
-      onTap: onTap ?? () {},
-      borderRadius: BorderRadius.circular(20),
-      child: Padding(
-        padding: const EdgeInsets.symmetric(horizontal: 20, vertical: 16),
-        child: Row(
-          children: [
-            // SAYA HAPUS LOGIKA PEWARNAAN DI SINI! 
-            // Sekarang Flutter akan menampilkan warna persis seperti file PNG yang kamu download.
-            Image.asset(
-              iconPath, 
-              width: 20, 
-              height: 20, 
-            ),
-            const SizedBox(width: 16),
-            Expanded(
-              child: Text(
-                title,
-                style: TextStyle(
-                  fontSize: 14,
-                  fontWeight: FontWeight.bold,
-                  // Teks tetap merah jika isRed true (untuk menu Keluar)
-                  color: isRed ? const Color(0xFFA31D1D) : Colors.black87,
-                ),
-              ),
-            ),
-            if (trailing != null) trailing,
-            if (trailing != null) const SizedBox(width: 8),
-            Icon(Icons.chevron_right, color: isRed ? const Color(0xFFA31D1D) : Colors.grey.shade400, size: 20),
-          ],
-        ),
-      ),
-    );
-  }
-
-  Widget _buildBadge(String text) {
-    return Container(
-      padding: const EdgeInsets.symmetric(horizontal: 8, vertical: 4),
-      decoration: BoxDecoration(
-        color: const Color(0xFFA31D1D),
-        borderRadius: BorderRadius.circular(10),
-      ),
-      child: Text(text, style: const TextStyle(color: Colors.white, fontSize: 8, fontWeight: FontWeight.bold)),
+      onTap: onTap,
     );
   }
 
   Widget _buildDivider() {
-    return Padding(
-      padding: const EdgeInsets.symmetric(horizontal: 20),
-      child: Divider(height: 1, color: Colors.grey.shade100),
+    return const Divider(
+      height: 1,
+      thickness: 1,
+      color: Color(0xFFF0F0F0),
+      indent: 16,
+      endIndent: 16,
     );
   }
 
-  // --- WIDGET BOTTOM NAVIGATION BAR ---
-  
-  Widget _buildBottomNav() {
-    return BottomNavigationBar(
-      type: BottomNavigationBarType.fixed,
-      currentIndex: _currentIndex,
-      selectedItemColor: const Color(0xFFA31D1D), 
-      unselectedItemColor: Colors.grey,
-      selectedLabelStyle: const TextStyle(fontSize: 10, fontWeight: FontWeight.bold),
-      unselectedLabelStyle: const TextStyle(fontSize: 10),
-      onTap: (index) {
-        setState(() {
-          _currentIndex = index;
-        });
+  void _showLogoutDialog(BuildContext context) {
+    showDialog(
+      context: context,
+      barrierDismissible: true, // Bisa ditutup dengan klik luar kotak
+      builder: (BuildContext context) {
+        return Dialog(
+          shape: RoundedRectangleBorder(
+            borderRadius: BorderRadius.circular(24.0), // Ujung membulat
+          ),
+          backgroundColor: Colors.white,
+          child: Padding(
+            padding: const EdgeInsets.all(24.0),
+            child: Column(
+              mainAxisSize:
+                  MainAxisSize.min, // Agar tinggi popup menyesuaikan isi
+              children: [
+                // 1. Ikon Bulat Merah Muda
+                Container(
+                  padding: const EdgeInsets.all(16),
+                  decoration: const BoxDecoration(
+                    color: Color(0xFFFCE8E8), // Merah muda pudar
+                    shape: BoxShape.circle,
+                  ),
+                  child: const Icon(
+                    Icons.logout,
+                    color: Color(0xFF981A1A), // Merah gelap
+                    size: 28,
+                  ),
+                ),
+                const SizedBox(height: 24),
+
+                // 2. Judul
+                const Text(
+                  'Keluar dari Akun?',
+                  style: TextStyle(
+                    fontSize: 20,
+                    fontWeight: FontWeight.bold,
+                    color: Colors.black,
+                  ),
+                ),
+                const SizedBox(height: 12),
+
+                // 3. Subjudul
+                const Text(
+                  'Apakah Anda yakin ingin keluar dari\nakun Lao-Hao?',
+                  textAlign: TextAlign.center,
+                  style: TextStyle(
+                    fontSize: 14,
+                    color: Color(0xFF6B7280),
+                    height: 1.5,
+                  ),
+                ),
+                const SizedBox(height: 32),
+
+                // 4. Tombol Keluar (Merah)
+                SizedBox(
+                  width: double.infinity,
+                  child: ElevatedButton(
+                    onPressed: () {
+                      // [TODO: KONEK API] Logika hapus token/session di sini
+                      Navigator.pop(context); // Tutup popup-nya dulu
+
+                      // Nanti tambahkan routing ke halaman Login di sini
+                      // Navigator.pushReplacementNamed(context, '/login');
+                    },
+                    style: ElevatedButton.styleFrom(
+                      backgroundColor: const Color(0xFF981A1A),
+                      padding: const EdgeInsets.symmetric(vertical: 16),
+                      shape: RoundedRectangleBorder(
+                        borderRadius: BorderRadius.circular(12),
+                      ),
+                      elevation: 0,
+                    ),
+                    child: const Text(
+                      'Keluar',
+                      style: TextStyle(
+                        fontSize: 16,
+                        fontWeight: FontWeight.bold,
+                        color: Colors.white,
+                      ),
+                    ),
+                  ),
+                ),
+                const SizedBox(height: 12),
+
+                // 5. Tombol Batal
+                SizedBox(
+                  width: double.infinity,
+                  child: TextButton(
+                    onPressed: () {
+                      Navigator.pop(context); // Menutup popup
+                    },
+                    style: TextButton.styleFrom(
+                      padding: const EdgeInsets.symmetric(vertical: 16),
+                      shape: RoundedRectangleBorder(
+                        borderRadius: BorderRadius.circular(12),
+                      ),
+                    ),
+                    child: const Text(
+                      'Batal',
+                      style: TextStyle(
+                        fontSize: 16,
+                        fontWeight: FontWeight.bold,
+                        color: Colors.black87, // Warna teks hitam
+                      ),
+                    ),
+                  ),
+                ),
+              ],
+            ),
+          ),
+        );
       },
-      items: [
-        _buildNavItem('assets/icons/home.png', 'Home', 0),
-        _buildNavItem('assets/icons/menu.png', 'Menu', 1),
-        _buildNavItem('assets/icons/voucher.png', 'Voucher', 2),
-        _buildNavItem('assets/icons/pesanan.png', 'Pesanan', 3),
-        _buildNavItem('assets/icons/akun.png', 'Akun', 4),
-      ],
-    );
-  }
-
-  BottomNavigationBarItem _buildNavItem(String iconPath, String label, int index) {
-    return BottomNavigationBarItem(
-      icon: Image.asset(
-        iconPath,
-        width: 24,
-        height: 24,
-        // Khusus Bottom Nav, warnanya tetap diatur kode agar bisa berubah saat di-klik
-        color: _currentIndex == index ? const Color(0xFFA31D1D) : Colors.grey, 
-      ),
-      label: label,
     );
   }
 }
