@@ -1,6 +1,7 @@
 import 'package:flutter/material.dart';
 import 'checkout_screen.dart';
-import 'detail_menu_screen.dart'; // Import halaman checkout
+import 'detail_menu_screen.dart';
+import 'semua_promo_paket_screen.dart'; // REVISI: Import halaman khusus Promo Paket
 
 class MenuScreen extends StatefulWidget {
   const MenuScreen({super.key});
@@ -151,19 +152,16 @@ class _MenuScreenState extends State<MenuScreen> {
           cartQuantities: cartQuantities,
           totalPrice: totalPrice,
           allMenuItems: allMenuItems,
-          initialNote: currentNote, // Mengirim catatan lama agar tetap muncul
+          initialNote: currentNote,
         ),
       ),
     );
 
     if (result != null && result is String) {
-      // Menerima kembali catatan jika customer menekan tombol back/tambah pesanan dari layar Checkout
       setState(() {
         currentNote = result;
       });
     } else {
-      // LOGIKA BARU: Jika result null, artinya navigasi kembali dari halaman "Pembayaran Selesai"
-      // yang menggunakan popUntil. Maka kita reset keranjang agar siap melayani pelanggan baru.
       setState(() {
         cartQuantities.clear();
         totalPrice = 0;
@@ -197,10 +195,10 @@ class _MenuScreenState extends State<MenuScreen> {
       appBar: AppBar(
         backgroundColor: Colors.white,
         elevation: 0,
-        title: const Text(
+        title: Text(
           'Menu Kami',
           style: TextStyle(
-            color: Colors.black87,
+            color: primaryRed, 
             fontWeight: FontWeight.bold,
             fontSize: 18,
           ),
@@ -267,12 +265,23 @@ class _MenuScreenState extends State<MenuScreen> {
                   color: Color(0xFF750300),
                 ),
               ),
-              Text(
-                'LIHAT SEMUA',
-                style: TextStyle(
-                  fontSize: 12,
-                  fontWeight: FontWeight.bold,
-                  color: primaryRed,
+              GestureDetector(
+                // REVISI: Mengarahkan navigasi ke SemuaPromoPaketScreen
+                onTap: () {
+                  Navigator.push(
+                    context,
+                    MaterialPageRoute(
+                      builder: (context) => const SemuaPromoPaketScreen(),
+                    ),
+                  );
+                },
+                child: Text(
+                  'LIHAT SEMUA',
+                  style: TextStyle(
+                    fontSize: 12,
+                    fontWeight: FontWeight.bold,
+                    color: primaryRed,
+                  ),
                 ),
               ),
             ],
@@ -319,23 +328,19 @@ class _MenuScreenState extends State<MenuScreen> {
     String price,
     String diskon,
   ) {
-    // 1. Kita buat "dummy data" agar formatnya sama dengan menu lainnya
     Map<String, dynamic> promoItem = {
       'name': title,
-      // Hapus titik pada string "35.000" lalu ubah jadi angka 35000
       'price': int.parse(price.replaceAll('.', '')),
       'category': 'Promo',
     };
 
-    // 2. Bungkus dengan InkWell agar bisa diklik
     return InkWell(
       onTap: () {
-        // 3. Panggil halaman Detail Menu
         Navigator.push(
           context,
           MaterialPageRoute(
             builder: (context) => DetailMenuScreen(
-              item: promoItem, // Lempar dummy data yang barusan dibuat
+              item: promoItem,
               cartQuantities: cartQuantities,
               cartTotalPrice: totalPrice,
               onUpdateCart: _updateCart,
@@ -463,10 +468,8 @@ class _MenuScreenState extends State<MenuScreen> {
   Widget _buildProductCard(Map<String, dynamic> item) {
     int qty = cartQuantities[item['name']] ?? 0;
 
-    // [REVISI DI SINI]: Kita tambahkan InkWell agar card-nya bisa diklik
     return InkWell(
       onTap: () {
-        // [REVISI DI SINI]: Perintah pindah ke halaman Detail
         Navigator.push(
           context,
           MaterialPageRoute(
@@ -480,8 +483,6 @@ class _MenuScreenState extends State<MenuScreen> {
         );
       },
       borderRadius: BorderRadius.circular(16),
-
-      // Di bawah ini adalah Container bawaanmu yang dimasukkan ke dalam child InkWell
       child: Container(
         decoration: BoxDecoration(
           color: Colors.white,
@@ -530,9 +531,6 @@ class _MenuScreenState extends State<MenuScreen> {
                     ),
                   ),
                   const SizedBox(height: 12),
-
-                  // [PENTING]: Bungkus tombol Add/Plus-Minus pakai GestureDetector
-                  // agar kliknya tidak bentrok dengan klik buka detail menu
                   GestureDetector(
                     onTap: () {},
                     child: qty == 0
@@ -657,7 +655,6 @@ class _MenuScreenState extends State<MenuScreen> {
               ],
             ),
             const Spacer(),
-            // Hubungkan tombol Checkout ke fungsi navigasi
             InkWell(
               onTap: _navigateToCheckout,
               child: Container(

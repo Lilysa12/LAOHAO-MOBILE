@@ -1,5 +1,6 @@
 import 'package:flutter/material.dart';
-import 'detail_voucher_screen.dart'; // 1. Tambahkan import ini
+import 'detail_voucher_screen.dart'; 
+import 'input_promo_screen.dart'; // REVISI: Import halaman input promo
 
 class VoucherScreen extends StatelessWidget {
   const VoucherScreen({super.key});
@@ -11,10 +12,7 @@ class VoucherScreen extends StatelessWidget {
       appBar: AppBar(
         backgroundColor: Colors.transparent,
         elevation: 0,
-        leading: IconButton(
-          icon: const Icon(Icons.arrow_back, color: Color(0xFF750300)),
-          onPressed: () {}, 
-        ),
+        automaticallyImplyLeading: false, 
         title: const Text(
           'Voucher Saya',
           style: TextStyle(color: Color(0xFF750300), fontWeight: FontWeight.bold, fontSize: 18),
@@ -40,9 +38,8 @@ class VoucherScreen extends StatelessWidget {
               _buildSectionHeader(),
               const SizedBox(height: 16),
               
-              // Kartu Voucher 1 (Best Seller)
               _buildVoucherCard(
-                context, // 2. Kirim context
+                context, 
                 isBestSeller: true,
                 discountValue: '50',
                 discountUnit: '%',
@@ -52,9 +49,8 @@ class VoucherScreen extends StatelessWidget {
               ),
               const SizedBox(height: 16),
               
-              // Kartu Voucher 2 (Potongan)
               _buildVoucherCard(
-                context, // 2. Kirim context
+                context, 
                 isBestSeller: false,
                 discountValue: 'Rp20',
                 discountUnit: 'k',
@@ -64,7 +60,8 @@ class VoucherScreen extends StatelessWidget {
               ),
               const SizedBox(height: 24),
               
-              _buildPromoCodeField(),
+              // REVISI: Kirim parameter context ke widget ini agar bisa melakukan push navigasi
+              _buildPromoCodeField(context),
               const SizedBox(height: 40),
             ],
           ),
@@ -139,22 +136,12 @@ class VoucherScreen extends StatelessWidget {
   }
 
   Widget _buildSectionHeader() {
-    return Row(
-      mainAxisAlignment: MainAxisAlignment.spaceBetween,
-      children: const [
-        Text(
-          'Voucher Tersedia',
-          style: TextStyle(fontSize: 16, fontWeight: FontWeight.bold, color: Colors.black87),
-        ),
-        Text(
-          'Lihat Ketentuan',
-          style: TextStyle(fontSize: 12, fontWeight: FontWeight.bold, color: Color(0xFF750300)),
-        ),
-      ],
+    return const Text(
+      'Voucher Tersedia',
+      style: TextStyle(fontSize: 16, fontWeight: FontWeight.bold, color: Colors.black87),
     );
   }
 
-  // 3. Tambahkan BuildContext context pada parameter
   Widget _buildVoucherCard(
     BuildContext context, {
     required bool isBestSeller,
@@ -164,10 +151,8 @@ class VoucherScreen extends StatelessWidget {
     required String title,
     required String date,
   }) {
-    // 4. Bungkus Container dengan InkWell agar bisa diklik
     return InkWell(
       onTap: () {
-        // Navigasi ke halaman Detail
         Navigator.push(
           context,
           MaterialPageRoute(builder: (context) => const DetailVoucherScreen()),
@@ -269,22 +254,32 @@ class VoucherScreen extends StatelessWidget {
     );
   }
 
-  Widget _buildPromoCodeField() {
-    return Container(
-      padding: const EdgeInsets.symmetric(horizontal: 16, vertical: 16),
-      decoration: BoxDecoration(
-        color: Colors.grey.shade200,
-        borderRadius: BorderRadius.circular(12),
-      ),
-      child: Row(
-        children: [
-          const Icon(Icons.confirmation_number_outlined, color: Colors.grey),
-          const SizedBox(width: 12),
-          const Expanded(
-            child: Text('Punya kode promo?', style: TextStyle(color: Colors.black87, fontSize: 13)),
-          ),
-          Text('Masukkan di sini', style: TextStyle(color: const Color(0xFF750300), fontWeight: FontWeight.bold, fontSize: 13)),
-        ],
+  // REVISI: Dibungkus dengan InkWell dan ditambahkan navigasi
+  Widget _buildPromoCodeField(BuildContext context) {
+    return InkWell(
+      onTap: () {
+        Navigator.push(
+          context,
+          MaterialPageRoute(builder: (context) => const InputPromoScreen()),
+        );
+      },
+      borderRadius: BorderRadius.circular(12),
+      child: Container(
+        padding: const EdgeInsets.symmetric(horizontal: 16, vertical: 16),
+        decoration: BoxDecoration(
+          color: Colors.grey.shade200,
+          borderRadius: BorderRadius.circular(12),
+        ),
+        child: Row(
+          children: [
+            const Icon(Icons.confirmation_number_outlined, color: Colors.grey),
+            const SizedBox(width: 12),
+            const Expanded(
+              child: Text('Punya kode promo?', style: TextStyle(color: Colors.black87, fontSize: 13)),
+            ),
+            Text('Masukkan di sini', style: TextStyle(color: const Color(0xFF750300), fontWeight: FontWeight.bold, fontSize: 13)),
+          ],
+        ),
       ),
     );
   }

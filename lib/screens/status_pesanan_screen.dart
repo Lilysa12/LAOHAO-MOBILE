@@ -1,4 +1,5 @@
 import 'package:flutter/material.dart';
+import 'package:url_launcher/url_launcher.dart'; // REVISI: Import url_launcher
 import 'riwayat_pesanan_screen.dart'; // Pastikan file ini ada di folder yang sama
 
 class StatusPesananScreen extends StatefulWidget {
@@ -13,6 +14,21 @@ class _StatusPesananScreenState extends State<StatusPesananScreen> {
   final Color darkGreen = const Color(0xFF165C39);
   
   bool isProcessingTab = true; // Toggle untuk tab Sedang Diproses / Riwayat
+
+  // REVISI: Fungsi untuk membuka WhatsApp otomatis dengan link mitra
+  Future<void> _launchWhatsApp() async {
+    final Uri whatsappUrl = Uri.parse('https://api.whatsapp.com/send/?phone=6282244503221&text=Halo+Admin+Lao-Hao+saya+mengalami+kendala+pesanan+dan+butuh+bantuan&type=phone_number&app_absent=0');
+    
+    if (await canLaunchUrl(whatsappUrl)) {
+      await launchUrl(whatsappUrl, mode: LaunchMode.externalApplication);
+    } else {
+      if (mounted) {
+        ScaffoldMessenger.of(context).showSnackBar(
+          const SnackBar(content: Text('Gagal membuka WhatsApp. Pastikan aplikasi WhatsApp terinstal.')),
+        );
+      }
+    }
+  }
 
   @override
   Widget build(BuildContext context) {
@@ -247,10 +263,14 @@ class _StatusPesananScreenState extends State<StatusPesananScreen> {
               ],
             ),
           ),
-          Container(
-            padding: const EdgeInsets.symmetric(horizontal: 16, vertical: 8),
-            decoration: BoxDecoration(color: const Color(0xFFFDBA2F), borderRadius: BorderRadius.circular(20)),
-            child: const Text('Chat Kami', style: TextStyle(color: Colors.white, fontWeight: FontWeight.w800, fontSize: 12)),
+          InkWell(
+            onTap: _launchWhatsApp,
+            borderRadius: BorderRadius.circular(20),
+            child: Container(
+              padding: const EdgeInsets.symmetric(horizontal: 16, vertical: 8),
+              decoration: BoxDecoration(color: const Color(0xFFFDBA2F), borderRadius: BorderRadius.circular(20)),
+              child: const Text('Chat Kami', style: TextStyle(color: Colors.white, fontWeight: FontWeight.w800, fontSize: 12)),
+            ),
           ),
         ],
       ),

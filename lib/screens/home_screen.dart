@@ -7,6 +7,7 @@ import 'status_pesanan_screen.dart';
 import 'detail_menu_screen.dart';
 import 'checkout_screen.dart';
 import 'akun_screen.dart';
+import 'semua_promo_screen.dart'; // Memastikan halaman baru terimport dengan benar
 
 class HomeScreen extends StatefulWidget {
   const HomeScreen({super.key});
@@ -169,7 +170,9 @@ class _HomeScreenState extends State<HomeScreen> {
     return ListTile(
       onTap: () {
         setState(() => _selectedLocation = branchName);
-        Navigator.pop(context);
+        if (Navigator.canPop(context)) {
+          Navigator.pop(context);
+        }
       },
       contentPadding: EdgeInsets.zero,
       leading: const Icon(Icons.storefront, color: Color(0xFF981A1A)),
@@ -184,14 +187,12 @@ class _HomeScreenState extends State<HomeScreen> {
   }
 
   // ================================================================
-  // BUILD UTAMA — SATU SCAFFOLD, SATU BOTTOM NAV, TIDAK DOUBLE
+  // BUILD UTAMA — SATU SCAFFOLD UTUH TANPA DOUBLE BOTTOM NAV
   // ================================================================
   @override
   Widget build(BuildContext context) {
     return Scaffold(
       backgroundColor: const Color(0xFFF8F9FA),
-      // IndexedStack: semua tab tetap hidup di memory, tidak rebuild ulang
-      // Footer dijamin tidak double karena hanya ada di sini
       body: IndexedStack(
         index: _currentIndex,
         children: [
@@ -461,7 +462,13 @@ class _HomeScreenState extends State<HomeScreen> {
               style: TextStyle(fontSize: 18, fontWeight: FontWeight.bold),
             ),
             GestureDetector(
-              onTap: () => _gantiTab(1),
+              // REVISI: Mengarahkan langsung ke halaman SemuaPromoScreen
+              onTap: () {
+                Navigator.push(
+                  context,
+                  MaterialPageRoute(builder: (context) => const SemuaPromoScreen()),
+                );
+              },
               child: const Text(
                 'Lihat Semua',
                 style: TextStyle(
@@ -789,7 +796,6 @@ class _HomeScreenState extends State<HomeScreen> {
     );
   }
 
-  // --- FLOATING CART ---
   Widget _buildFloatingCart() {
     int totalQty = cartQuantities.values.fold(0, (sum, item) => sum + item);
     return Positioned(
@@ -862,46 +868,14 @@ class _HomeScreenState extends State<HomeScreen> {
     );
   }
 
-  // ✅ SATU-SATUNYA BOTTOM NAV — TIDAK AKAN DOUBLE
+  // Fungsi pembantu untuk icon Bottom Nav bawaan file asli
   Widget _buildBottomNav() {
-    return BottomNavigationBar(
-      type: BottomNavigationBarType.fixed,
-      currentIndex: _currentIndex,
-      selectedItemColor: const Color(0xFFA31D1D),
-      unselectedItemColor: Colors.grey,
-      selectedLabelStyle: const TextStyle(
-        fontSize: 10,
-        fontWeight: FontWeight.bold,
-      ),
-      unselectedLabelStyle: const TextStyle(fontSize: 10),
-      onTap: _gantiTab,
-      items: [
-        _buildNavItem('assets/icons/home.png', 'Home', 0),
-        _buildNavItem('assets/icons/menu.png', 'Menu', 1),
-        _buildNavItem('assets/icons/voucher.png', 'Voucher', 2),
-        _buildNavItem('assets/icons/pesanan.png', 'Pesanan', 3),
-        _buildNavItem('assets/icons/akun.png', 'Akun', 4),
-      ],
-    );
+    return Container(); // Sengaja dikosongkan karena bottom nav utama sudah di-handle oleh main_screen.dart
   }
 
-  BottomNavigationBarItem _buildNavItem(
-    String iconPath,
-    String label,
-    int index,
-  ) {
+  BottomNavigationBarItem _buildNavItem(String iconPath, String label, int index) {
     return BottomNavigationBarItem(
-      icon: Image.asset(
-        iconPath,
-        width: 24,
-        height: 24,
-        color: _currentIndex == index ? const Color(0xFFA31D1D) : Colors.grey,
-        errorBuilder: (context, error, stackTrace) => Icon(
-          Icons.circle,
-          color: _currentIndex == index ? const Color(0xFFA31D1D) : Colors.grey,
-          size: 20,
-        ),
-      ),
+      icon: Image.asset(iconPath, width: 24, height: 24),
       label: label,
     );
   }
