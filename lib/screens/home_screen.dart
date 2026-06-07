@@ -6,8 +6,7 @@ import 'voucher_screen.dart';
 import 'status_pesanan_screen.dart';
 import 'detail_menu_screen.dart';
 import 'checkout_screen.dart';
-import 'akun_screen.dart';
-import 'semua_promo_screen.dart'; // Memastikan halaman baru terimport dengan benar
+import 'semua_promo_screen.dart';
 
 class HomeScreen extends StatefulWidget {
   const HomeScreen({super.key});
@@ -17,8 +16,6 @@ class HomeScreen extends StatefulWidget {
 }
 
 class _HomeScreenState extends State<HomeScreen> {
-  int _currentIndex = 0;
-
   final PageController _promoController = PageController();
   int _promoCurrentPage = 0;
   Timer? _timer;
@@ -28,17 +25,19 @@ class _HomeScreenState extends State<HomeScreen> {
   int totalPrice = 0;
   String currentNote = "";
 
+  // FIX: Helper format harga ribuan (48000 → "48.000")
+  String _formatPrice(int price) {
+    return price.toString().replaceAllMapped(
+      RegExp(r'(\d{1,3})(?=(\d{3})+(?!\d))'),
+      (m) => '${m[1]}.',
+    );
+  }
+
   final List<Map<String, dynamic>> homeMenuItems = [
     {'name': 'Mie Laksa', 'price': 48000, 'category': 'Menu Baru'},
     {'name': 'Teh Tarik Special', 'price': 18000, 'category': 'Menu Baru'},
     {'name': 'Lunch Kenyang Nasi Lemak', 'price': 35000, 'category': 'Promo'},
   ];
-
-  void _gantiTab(int index) {
-    setState(() {
-      _currentIndex = index;
-    });
-  }
 
   void _updateCart(String name, int price, bool isAdding) {
     setState(() {
@@ -84,11 +83,11 @@ class _HomeScreenState extends State<HomeScreen> {
   void initState() {
     super.initState();
     _timer = Timer.periodic(const Duration(seconds: 3), (Timer timer) {
-      if (_promoCurrentPage < 2)
+      if (_promoCurrentPage < 2) {
         _promoCurrentPage++;
-      else
+      } else {
         _promoCurrentPage = 0;
-
+      }
       if (_promoController.hasClients) {
         _promoController.animateToPage(
           _promoCurrentPage,
@@ -106,7 +105,6 @@ class _HomeScreenState extends State<HomeScreen> {
     super.dispose();
   }
 
-  // --- POPUP LOKASI ---
   void _showLocationModal() {
     showModalBottomSheet(
       context: context,
@@ -170,9 +168,7 @@ class _HomeScreenState extends State<HomeScreen> {
     return ListTile(
       onTap: () {
         setState(() => _selectedLocation = branchName);
-        if (Navigator.canPop(context)) {
-          Navigator.pop(context);
-        }
+        if (Navigator.canPop(context)) Navigator.pop(context);
       },
       contentPadding: EdgeInsets.zero,
       leading: const Icon(Icons.storefront, color: Color(0xFF981A1A)),
@@ -186,42 +182,18 @@ class _HomeScreenState extends State<HomeScreen> {
     );
   }
 
-  // ================================================================
-  // BUILD UTAMA — SATU SCAFFOLD UTUH TANPA DOUBLE BOTTOM NAV
-  // ================================================================
   @override
   Widget build(BuildContext context) {
     return Scaffold(
       backgroundColor: const Color(0xFFF8F9FA),
-      body: IndexedStack(
-        index: _currentIndex,
-        children: [
-          // Tab 0: Home (dengan floating cart)
-          _buildHomeTab(),
-          // Tab 1: Menu
-          const MenuScreen(),
-          // Tab 2: Voucher
-          const VoucherScreen(),
-          // Tab 3: Pesanan
-          StatusPesananScreen(),
-          // Tab 4: Akun
-          const AkunScreen(),
-        ],
-      ),
+      body: _buildHomeContent(),
+      floatingActionButtonLocation: FloatingActionButtonLocation.centerFloat,
+      floatingActionButton: cartQuantities.isNotEmpty
+          ? _buildFloatingCart()
+          : null,
     );
   }
 
-  // Home tab dibungkus Stack agar floating cart bisa muncul di atas konten
-  Widget _buildHomeTab() {
-    return Stack(
-      children: [
-        _buildHomeContent(),
-        if (cartQuantities.isNotEmpty) _buildFloatingCart(),
-      ],
-    );
-  }
-
-  // --- KONTEN HALAMAN HOME ---
   Widget _buildHomeContent() {
     return SafeArea(
       child: SingleChildScrollView(
@@ -250,7 +222,6 @@ class _HomeScreenState extends State<HomeScreen> {
     );
   }
 
-  // --- KOMPONEN HOME ---
   Widget _buildHeader() {
     return InkWell(
       onTap: _showLocationModal,
@@ -259,14 +230,7 @@ class _HomeScreenState extends State<HomeScreen> {
         padding: const EdgeInsets.symmetric(vertical: 4.0),
         child: Row(
           children: [
-            Image.asset(
-              'assets/icons/lokasi.png',
-              width: 24,
-              height: 24,
-              color: Colors.black87,
-              errorBuilder: (context, error, stackTrace) =>
-                  const Icon(Icons.location_on, size: 24),
-            ),
+            const Icon(Icons.location_on, size: 24, color: Colors.black87),
             const SizedBox(width: 8),
             Expanded(
               child: Column(
@@ -462,20 +426,13 @@ class _HomeScreenState extends State<HomeScreen> {
               style: TextStyle(fontSize: 18, fontWeight: FontWeight.bold),
             ),
             GestureDetector(
-              // REVISI: Mengarahkan langsung ke halaman SemuaPromoScreen
-              onTap: () {
-                Navigator.push(
-                  context,
-                  MaterialPageRoute(builder: (context) => const SemuaPromoScreen()),
-                );
-              },
+              onTap: () => Navigator.push(
+                context,
+                MaterialPageRoute(builder: (_) => const SemuaPromoScreen()),
+              ),
               child: const Text(
                 'Lihat Semua',
-                style: TextStyle(
-                  fontSize: 14,
-                  fontWeight: FontWeight.bold,
-                  color: Colors.black87,
-                ),
+                style: TextStyle(fontSize: 14, fontWeight: FontWeight.bold),
               ),
             ),
           ],
@@ -488,22 +445,22 @@ class _HomeScreenState extends State<HomeScreen> {
             physics: const BouncingScrollPhysics(),
             itemCount: 3,
             itemBuilder: (context, index) {
-              List<Color> cardColors = [
+              final List<Color> cardColors = [
                 const Color(0xFF355E4E),
                 const Color(0xFFFFC107),
                 const Color(0xFFE8505B),
               ];
-              List<String> labels = [
+              final List<String> labels = [
                 'VOUCHER SAYA',
                 'PAKET HEMAT',
                 'PROMO SPESIAL',
               ];
-              List<String> titles = [
+              final List<String> titles = [
                 'Diskon 50%\nMinuman Favorit',
                 'Lunch Kenyang\nNasi Lemak',
                 'Beli 1\nGratis 1',
               ];
-              List<String> subtitles = [
+              final List<String> subtitles = [
                 'Berlaku s.d. 30 Nov 2024',
                 'Rp 35.000',
                 'Khusus Kopi Susu',
@@ -512,18 +469,20 @@ class _HomeScreenState extends State<HomeScreen> {
               return GestureDetector(
                 onTap: () {
                   if (index == 0) {
-                    _gantiTab(2);
+                    Navigator.push(
+                      context,
+                      MaterialPageRoute(builder: (_) => const VoucherScreen()),
+                    );
                   } else if (index == 1) {
-                    Map<String, dynamic> promoData = {
-                      'name': 'Lunch Kenyang Nasi Lemak',
-                      'price': 35000,
-                      'category': 'Promo',
-                    };
                     Navigator.push(
                       context,
                       MaterialPageRoute(
                         builder: (context) => DetailMenuScreen(
-                          item: promoData,
+                          item: {
+                            'name': 'Lunch Kenyang Nasi Lemak',
+                            'price': 35000,
+                            'category': 'Promo',
+                          },
                           cartQuantities: cartQuantities,
                           cartTotalPrice: totalPrice,
                           onUpdateCart: _updateCart,
@@ -531,7 +490,12 @@ class _HomeScreenState extends State<HomeScreen> {
                       ),
                     );
                   } else {
-                    _gantiTab(1);
+                    Navigator.push(
+                      context,
+                      MaterialPageRoute(
+                        builder: (_) => const SemuaPromoScreen(),
+                      ),
+                    );
                   }
                 },
                 child: Container(
@@ -601,7 +565,10 @@ class _HomeScreenState extends State<HomeScreen> {
         ),
         const SizedBox(height: 12),
         InkWell(
-          onTap: () => _gantiTab(3),
+          onTap: () => Navigator.push(
+            context,
+            MaterialPageRoute(builder: (_) => const StatusPesananScreen()),
+          ),
           borderRadius: BorderRadius.circular(12),
           child: Container(
             padding: const EdgeInsets.all(12),
@@ -627,10 +594,10 @@ class _HomeScreenState extends State<HomeScreen> {
                   ),
                 ),
                 const SizedBox(width: 12),
-                Expanded(
+                const Expanded(
                   child: Column(
                     crossAxisAlignment: CrossAxisAlignment.start,
-                    children: const [
+                    children: [
                       Text(
                         'Kopi Laoban',
                         style: TextStyle(
@@ -667,14 +634,13 @@ class _HomeScreenState extends State<HomeScreen> {
               style: TextStyle(fontSize: 18, fontWeight: FontWeight.bold),
             ),
             GestureDetector(
-              onTap: () => _gantiTab(1),
+              onTap: () => Navigator.push(
+                context,
+                MaterialPageRoute(builder: (_) => const MenuScreen()),
+              ),
               child: const Text(
                 'Eksplor',
-                style: TextStyle(
-                  fontSize: 14,
-                  fontWeight: FontWeight.bold,
-                  color: Colors.black87,
-                ),
+                style: TextStyle(fontSize: 14, fontWeight: FontWeight.bold),
               ),
             ),
           ],
@@ -682,10 +648,20 @@ class _HomeScreenState extends State<HomeScreen> {
         const SizedBox(height: 16),
         Row(
           children: [
-            Expanded(child: _buildMenuItem('Mie Laksa', '48000', true)),
+            Expanded(
+              child: _buildMenuItem({
+                'name': 'Mie Laksa',
+                'price': 48000,
+                'category': 'Menu Baru',
+              }, isNew: true),
+            ),
             const SizedBox(width: 16),
             Expanded(
-              child: _buildMenuItem('Teh Tarik Special', '18000', false),
+              child: _buildMenuItem({
+                'name': 'Teh Tarik Special',
+                'price': 18000,
+                'category': 'Menu Baru',
+              }, isNew: false),
             ),
           ],
         ),
@@ -693,28 +669,20 @@ class _HomeScreenState extends State<HomeScreen> {
     );
   }
 
-  Widget _buildMenuItem(String title, String priceString, bool isNew) {
-    int parsedPrice = int.tryParse(priceString) ?? 0;
-    Map<String, dynamic> itemData = {
-      'name': title,
-      'price': parsedPrice,
-      'category': 'Menu Baru',
-    };
-
+  // FIX: Pakai Map langsung, tidak ada substring rawan error
+  Widget _buildMenuItem(Map<String, dynamic> item, {required bool isNew}) {
     return InkWell(
-      onTap: () {
-        Navigator.push(
-          context,
-          MaterialPageRoute(
-            builder: (context) => DetailMenuScreen(
-              item: itemData,
-              cartQuantities: cartQuantities,
-              cartTotalPrice: totalPrice,
-              onUpdateCart: _updateCart,
-            ),
+      onTap: () => Navigator.push(
+        context,
+        MaterialPageRoute(
+          builder: (context) => DetailMenuScreen(
+            item: item,
+            cartQuantities: cartQuantities,
+            cartTotalPrice: totalPrice,
+            onUpdateCart: _updateCart,
           ),
-        );
-      },
+        ),
+      ),
       borderRadius: BorderRadius.circular(12),
       child: Container(
         decoration: BoxDecoration(
@@ -772,15 +740,16 @@ class _HomeScreenState extends State<HomeScreen> {
                 crossAxisAlignment: CrossAxisAlignment.start,
                 children: [
                   Text(
-                    title,
+                    item['name'],
                     style: const TextStyle(
                       fontWeight: FontWeight.bold,
                       fontSize: 14,
                     ),
                   ),
                   const SizedBox(height: 4),
+                  // FIX: Format harga pakai helper, tidak ada substring
                   Text(
-                    'Rp ${priceString.substring(0, priceString.length - 3)}.${priceString.substring(priceString.length - 3)}',
+                    'Rp ${_formatPrice(item['price'])}',
                     style: const TextStyle(
                       fontWeight: FontWeight.bold,
                       fontSize: 14,
@@ -796,19 +765,23 @@ class _HomeScreenState extends State<HomeScreen> {
     );
   }
 
+  // FIX: Tinggi dikunci 70, lebar full konsisten dengan Menu Screen
   Widget _buildFloatingCart() {
     int totalQty = cartQuantities.values.fold(0, (sum, item) => sum + item);
-    return Positioned(
-      bottom: 20,
-      left: 20,
-      right: 20,
+    return SizedBox(
+      width: MediaQuery.of(context).size.width - 40,
+      height: 70,
       child: Container(
-        padding: const EdgeInsets.all(16),
+        padding: const EdgeInsets.symmetric(horizontal: 16),
         decoration: BoxDecoration(
           color: const Color(0xFF750300),
           borderRadius: BorderRadius.circular(16),
           boxShadow: [
-            BoxShadow(color: Colors.black.withOpacity(0.2), blurRadius: 15),
+            BoxShadow(
+              color: Colors.black.withOpacity(0.2),
+              blurRadius: 15,
+              offset: const Offset(0, 5),
+            ),
           ],
         ),
         child: Row(
@@ -816,6 +789,7 @@ class _HomeScreenState extends State<HomeScreen> {
             const Icon(Icons.shopping_basket_outlined, color: Colors.white),
             const SizedBox(width: 12),
             Column(
+              mainAxisAlignment: MainAxisAlignment.center,
               crossAxisAlignment: CrossAxisAlignment.start,
               children: [
                 Text(
@@ -827,7 +801,7 @@ class _HomeScreenState extends State<HomeScreen> {
                   ),
                 ),
                 Text(
-                  'Rp $totalPrice',
+                  'Rp ${_formatPrice(totalPrice)}',
                   style: const TextStyle(
                     color: Colors.white,
                     fontWeight: FontWeight.bold,
@@ -865,18 +839,6 @@ class _HomeScreenState extends State<HomeScreen> {
           ],
         ),
       ),
-    );
-  }
-
-  // Fungsi pembantu untuk icon Bottom Nav bawaan file asli
-  Widget _buildBottomNav() {
-    return Container(); // Sengaja dikosongkan karena bottom nav utama sudah di-handle oleh main_screen.dart
-  }
-
-  BottomNavigationBarItem _buildNavItem(String iconPath, String label, int index) {
-    return BottomNavigationBarItem(
-      icon: Image.asset(iconPath, width: 24, height: 24),
-      label: label,
     );
   }
 }

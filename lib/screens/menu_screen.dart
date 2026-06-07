@@ -1,7 +1,8 @@
 import 'package:flutter/material.dart';
 import 'checkout_screen.dart';
 import 'detail_menu_screen.dart';
-import 'semua_promo_paket_screen.dart'; // REVISI: Import halaman khusus Promo Paket
+import 'semua_promo_paket_screen.dart';
+import 'home_screen.dart';
 
 class MenuScreen extends StatefulWidget {
   const MenuScreen({super.key});
@@ -11,13 +12,20 @@ class MenuScreen extends StatefulWidget {
 }
 
 class _MenuScreenState extends State<MenuScreen> {
-  // Variabel Utama
   String selectedCategory = 'Main Dish';
   Map<String, int> cartQuantities = {};
   int totalPrice = 0;
-  String currentNote = ""; // Variabel untuk menyimpan catatan dari Checkout
+  String currentNote = "";
 
   final Color primaryRed = const Color(0xFF750300);
+
+  // FIX: Helper format harga ribuan (27000 → "27.000")
+  String _formatPrice(int price) {
+    return price.toString().replaceAllMapped(
+      RegExp(r'(\d{1,3})(?=(\d{3})+(?!\d))'),
+      (m) => '${m[1]}.',
+    );
+  }
 
   final List<String> categories = [
     'Main Dish',
@@ -32,7 +40,6 @@ class _MenuScreenState extends State<MenuScreen> {
   ];
 
   final List<Map<String, dynamic>> allMenuItems = [
-    // TOAST
     {
       'name': 'Butter Kaya Toast',
       'price': 20000,
@@ -54,8 +61,6 @@ class _MenuScreenState extends State<MenuScreen> {
       'category': 'Toast',
       'label': '',
     },
-
-    // MAIN DISH
     {
       'name': 'Mie Laksa',
       'price': 27000,
@@ -86,8 +91,6 @@ class _MenuScreenState extends State<MenuScreen> {
       'category': 'Main Dish',
       'label': '',
     },
-
-    // DIMSUM & SNACK
     {
       'name': 'Dimsum Udang Keju',
       'price': 23000,
@@ -109,8 +112,6 @@ class _MenuScreenState extends State<MenuScreen> {
       'category': 'Snack',
       'label': '',
     },
-
-    // DRINKS
     {
       'name': 'Kopi Laoban (Hot)',
       'price': 12000,
@@ -143,7 +144,6 @@ class _MenuScreenState extends State<MenuScreen> {
     },
   ];
 
-  // Fungsi navigasi ke Checkout
   void _navigateToCheckout() async {
     final result = await Navigator.push(
       context,
@@ -195,33 +195,47 @@ class _MenuScreenState extends State<MenuScreen> {
       appBar: AppBar(
         backgroundColor: Colors.white,
         elevation: 0,
+        leading: Navigator.canPop(context)
+            ? IconButton(
+                icon: const Icon(
+                  Icons.arrow_back_ios_new,
+                  color: Colors.black,
+                  size: 20,
+                ),
+                onPressed: () => Navigator.pop(context),
+              )
+            : null,
         title: Text(
           'Menu Kami',
           style: TextStyle(
-            color: primaryRed, 
+            color: primaryRed,
             fontWeight: FontWeight.bold,
             fontSize: 18,
           ),
         ),
-        actions: [IconButton(icon: const Icon(Icons.search), onPressed: () {})],
-      ),
-      body: Stack(
-        children: [
-          SingleChildScrollView(
-            child: Column(
-              crossAxisAlignment: CrossAxisAlignment.start,
-              children: [
-                _buildSearchBar(),
-                _buildPromoSection(),
-                _buildCategoryTabs(),
-                _buildProductGrid(filteredMenu),
-                const SizedBox(height: 120),
-              ],
-            ),
+        actions: [
+          IconButton(
+            icon: const Icon(Icons.search, color: Colors.black),
+            onPressed: () {},
           ),
-          if (cartQuantities.isNotEmpty) _buildFloatingCart(),
         ],
       ),
+      body: SingleChildScrollView(
+        child: Column(
+          crossAxisAlignment: CrossAxisAlignment.start,
+          children: [
+            _buildSearchBar(),
+            _buildPromoSection(),
+            _buildCategoryTabs(),
+            _buildProductGrid(filteredMenu),
+            const SizedBox(height: 120),
+          ],
+        ),
+      ),
+      floatingActionButtonLocation: FloatingActionButtonLocation.centerFloat,
+      floatingActionButton: cartQuantities.isNotEmpty
+          ? _buildFloatingCart()
+          : null,
     );
   }
 
@@ -257,24 +271,21 @@ class _MenuScreenState extends State<MenuScreen> {
           child: Row(
             mainAxisAlignment: MainAxisAlignment.spaceBetween,
             children: [
-              const Text(
+              Text(
                 'Promo Paket',
                 style: TextStyle(
                   fontSize: 18,
                   fontWeight: FontWeight.bold,
-                  color: Color(0xFF750300),
+                  color: primaryRed,
                 ),
               ),
               GestureDetector(
-                // REVISI: Mengarahkan navigasi ke SemuaPromoPaketScreen
-                onTap: () {
-                  Navigator.push(
-                    context,
-                    MaterialPageRoute(
-                      builder: (context) => const SemuaPromoPaketScreen(),
-                    ),
-                  );
-                },
+                onTap: () => Navigator.push(
+                  context,
+                  MaterialPageRoute(
+                    builder: (context) => const SemuaPromoPaketScreen(),
+                  ),
+                ),
                 child: Text(
                   'LIHAT SEMUA',
                   style: TextStyle(
@@ -297,13 +308,13 @@ class _MenuScreenState extends State<MenuScreen> {
               _buildPromoCard(
                 'Paket Kenyang Pagi',
                 'Kopi O + Roti Bakar + Telur...',
-                '35.000',
+                '35000',
                 '20%',
               ),
               _buildPromoCard(
                 'Dimsum Party',
                 '6 Varian Dimsum Pilihan',
-                '88.000',
+                '88000',
                 '15%',
               ),
               Padding(
@@ -322,32 +333,32 @@ class _MenuScreenState extends State<MenuScreen> {
     );
   }
 
+  // FIX: price sekarang pakai int string tanpa titik, diformat oleh _formatPrice
   Widget _buildPromoCard(
     String title,
     String desc,
-    String price,
+    String priceRaw,
     String diskon,
   ) {
-    Map<String, dynamic> promoItem = {
+    final int parsedPrice = int.tryParse(priceRaw) ?? 0;
+    final Map<String, dynamic> promoItem = {
       'name': title,
-      'price': int.parse(price.replaceAll('.', '')),
+      'price': parsedPrice,
       'category': 'Promo',
     };
 
     return InkWell(
-      onTap: () {
-        Navigator.push(
-          context,
-          MaterialPageRoute(
-            builder: (context) => DetailMenuScreen(
-              item: promoItem,
-              cartQuantities: cartQuantities,
-              cartTotalPrice: totalPrice,
-              onUpdateCart: _updateCart,
-            ),
+      onTap: () => Navigator.push(
+        context,
+        MaterialPageRoute(
+          builder: (context) => DetailMenuScreen(
+            item: promoItem,
+            cartQuantities: cartQuantities,
+            cartTotalPrice: totalPrice,
+            onUpdateCart: _updateCart,
           ),
-        );
-      },
+        ),
+      ),
       borderRadius: BorderRadius.circular(16),
       child: Container(
         width: 280,
@@ -388,7 +399,7 @@ class _MenuScreenState extends State<MenuScreen> {
                     mainAxisAlignment: MainAxisAlignment.spaceBetween,
                     children: [
                       Text(
-                        'Rp $price',
+                        'Rp ${_formatPrice(parsedPrice)}',
                         style: const TextStyle(
                           fontWeight: FontWeight.bold,
                           color: Color(0xFF6D5200),
@@ -469,19 +480,17 @@ class _MenuScreenState extends State<MenuScreen> {
     int qty = cartQuantities[item['name']] ?? 0;
 
     return InkWell(
-      onTap: () {
-        Navigator.push(
-          context,
-          MaterialPageRoute(
-            builder: (context) => DetailMenuScreen(
-              item: item,
-              cartQuantities: cartQuantities,
-              cartTotalPrice: totalPrice,
-              onUpdateCart: _updateCart,
-            ),
+      onTap: () => Navigator.push(
+        context,
+        MaterialPageRoute(
+          builder: (context) => DetailMenuScreen(
+            item: item,
+            cartQuantities: cartQuantities,
+            cartTotalPrice: totalPrice,
+            onUpdateCart: _updateCart,
           ),
-        );
-      },
+        ),
+      ),
       borderRadius: BorderRadius.circular(16),
       child: Container(
         decoration: BoxDecoration(
@@ -496,11 +505,9 @@ class _MenuScreenState extends State<MenuScreen> {
           children: [
             Expanded(
               child: Container(
-                decoration: BoxDecoration(
-                  color: Colors.grey.shade200,
-                  borderRadius: const BorderRadius.vertical(
-                    top: Radius.circular(16),
-                  ),
+                decoration: const BoxDecoration(
+                  color: Color(0xFFEEEEEE),
+                  borderRadius: BorderRadius.vertical(top: Radius.circular(16)),
                 ),
                 child: const Center(
                   child: Icon(Icons.image, color: Colors.grey),
@@ -522,8 +529,9 @@ class _MenuScreenState extends State<MenuScreen> {
                     overflow: TextOverflow.ellipsis,
                   ),
                   const SizedBox(height: 4),
+                  // FIX: Harga diformat pakai helper
                   Text(
-                    'Rp ${item['price']}',
+                    'Rp ${_formatPrice(item['price'])}',
                     style: TextStyle(
                       color: primaryRed,
                       fontWeight: FontWeight.bold,
@@ -531,80 +539,74 @@ class _MenuScreenState extends State<MenuScreen> {
                     ),
                   ),
                   const SizedBox(height: 12),
-                  GestureDetector(
-                    onTap: () {},
-                    child: qty == 0
-                        ? Align(
-                            alignment: Alignment.centerRight,
-                            child: InkWell(
+                  qty == 0
+                      ? Align(
+                          alignment: Alignment.centerRight,
+                          child: InkWell(
+                            onTap: () =>
+                                _updateCart(item['name'], item['price'], true),
+                            child: CircleAvatar(
+                              radius: 14,
+                              backgroundColor: primaryRed,
+                              child: const Icon(
+                                Icons.add,
+                                color: Colors.white,
+                                size: 18,
+                              ),
+                            ),
+                          ),
+                        )
+                      : Row(
+                          mainAxisAlignment: MainAxisAlignment.end,
+                          children: [
+                            InkWell(
+                              onTap: () => _updateCart(
+                                item['name'],
+                                item['price'],
+                                false,
+                              ),
+                              child: Container(
+                                padding: const EdgeInsets.all(4),
+                                decoration: BoxDecoration(
+                                  border: Border.all(color: primaryRed),
+                                  shape: BoxShape.circle,
+                                ),
+                                child: Icon(
+                                  Icons.remove,
+                                  size: 14,
+                                  color: primaryRed,
+                                ),
+                              ),
+                            ),
+                            Padding(
+                              padding: const EdgeInsets.symmetric(
+                                horizontal: 8,
+                              ),
+                              child: Text(
+                                '$qty',
+                                style: const TextStyle(
+                                  fontWeight: FontWeight.bold,
+                                ),
+                              ),
+                            ),
+                            InkWell(
                               onTap: () => _updateCart(
                                 item['name'],
                                 item['price'],
                                 true,
                               ),
                               child: CircleAvatar(
-                                radius: 14,
+                                radius: 12,
                                 backgroundColor: primaryRed,
                                 child: const Icon(
                                   Icons.add,
                                   color: Colors.white,
-                                  size: 18,
+                                  size: 14,
                                 ),
                               ),
                             ),
-                          )
-                        : Row(
-                            mainAxisAlignment: MainAxisAlignment.end,
-                            children: [
-                              InkWell(
-                                onTap: () => _updateCart(
-                                  item['name'],
-                                  item['price'],
-                                  false,
-                                ),
-                                child: Container(
-                                  padding: const EdgeInsets.all(4),
-                                  decoration: BoxDecoration(
-                                    border: Border.all(color: primaryRed),
-                                    shape: BoxShape.circle,
-                                  ),
-                                  child: Icon(
-                                    Icons.remove,
-                                    size: 14,
-                                    color: primaryRed,
-                                  ),
-                                ),
-                              ),
-                              Padding(
-                                padding: const EdgeInsets.symmetric(
-                                  horizontal: 8,
-                                ),
-                                child: Text(
-                                  '$qty',
-                                  style: const TextStyle(
-                                    fontWeight: FontWeight.bold,
-                                  ),
-                                ),
-                              ),
-                              InkWell(
-                                onTap: () => _updateCart(
-                                  item['name'],
-                                  item['price'],
-                                  true,
-                                ),
-                                child: CircleAvatar(
-                                  radius: 12,
-                                  backgroundColor: primaryRed,
-                                  child: const Icon(
-                                    Icons.add,
-                                    color: Colors.white,
-                                    size: 14,
-                                  ),
-                                ),
-                              ),
-                            ],
-                          ),
-                  ),
+                          ],
+                        ),
                 ],
               ),
             ),
@@ -614,19 +616,23 @@ class _MenuScreenState extends State<MenuScreen> {
     );
   }
 
+  // FIX: Tinggi dikunci 70, lebar full — identik 100% dengan Home Screen
   Widget _buildFloatingCart() {
     int totalQty = cartQuantities.values.fold(0, (sum, item) => sum + item);
-    return Positioned(
-      bottom: 20,
-      left: 20,
-      right: 20,
+    return SizedBox(
+      width: MediaQuery.of(context).size.width - 40,
+      height: 70,
       child: Container(
-        padding: const EdgeInsets.all(16),
+        padding: const EdgeInsets.symmetric(horizontal: 16),
         decoration: BoxDecoration(
           color: primaryRed,
           borderRadius: BorderRadius.circular(16),
           boxShadow: [
-            BoxShadow(color: Colors.black.withOpacity(0.2), blurRadius: 15),
+            BoxShadow(
+              color: Colors.black.withOpacity(0.2),
+              blurRadius: 15,
+              offset: const Offset(0, 5),
+            ),
           ],
         ),
         child: Row(
@@ -634,6 +640,7 @@ class _MenuScreenState extends State<MenuScreen> {
             const Icon(Icons.shopping_basket_outlined, color: Colors.white),
             const SizedBox(width: 12),
             Column(
+              mainAxisAlignment: MainAxisAlignment.center,
               crossAxisAlignment: CrossAxisAlignment.start,
               children: [
                 Text(
@@ -645,7 +652,7 @@ class _MenuScreenState extends State<MenuScreen> {
                   ),
                 ),
                 Text(
-                  'Rp $totalPrice',
+                  'Rp ${_formatPrice(totalPrice)}',
                   style: const TextStyle(
                     color: Colors.white,
                     fontWeight: FontWeight.bold,
