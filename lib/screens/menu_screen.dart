@@ -1,8 +1,8 @@
 import 'package:flutter/material.dart';
+import '../services/api_service.dart';
 import 'checkout_screen.dart';
 import 'detail_menu_screen.dart';
 import 'semua_promo_paket_screen.dart';
-import 'home_screen.dart';
 
 class MenuScreen extends StatefulWidget {
   const MenuScreen({super.key});
@@ -12,10 +12,38 @@ class MenuScreen extends StatefulWidget {
 }
 
 class _MenuScreenState extends State<MenuScreen> {
+  @override
+  void initState() {
+    super.initState();
+    loadMenus();
+  }
+
   String selectedCategory = 'Main Dish';
+  List<Map<String, dynamic>> allMenuItems = [];
+  bool isLoading = true;
   Map<String, int> cartQuantities = {};
   int totalPrice = 0;
   String currentNote = "";
+
+  Future<void> loadMenus() async {
+    try {
+      final menus = await ApiService.getMenus();
+
+      print('JUMLAH MENU: ${menus.length}');
+
+      setState(() {
+        allMenuItems = List<Map<String, dynamic>>.from(menus);
+
+        isLoading = false;
+      });
+    } catch (e) {
+      print('ERROR API: $e');
+
+      setState(() {
+        isLoading = false;
+      });
+    }
+  }
 
   final Color primaryRed = const Color(0xFF750300);
 
@@ -37,111 +65,6 @@ class _MenuScreenState extends State<MenuScreen> {
     'Ice & Dessert',
     'Yuzu Series',
     'Havana Series',
-  ];
-
-  final List<Map<String, dynamic>> allMenuItems = [
-    {
-      'name': 'Butter Kaya Toast',
-      'price': 20000,
-      'category': 'Toast',
-      'label': 'FAVORITE',
-    },
-    {'name': 'Choco Toast', 'price': 18000, 'category': 'Toast', 'label': ''},
-    {'name': 'Chessy Toast', 'price': 18000, 'category': 'Toast', 'label': ''},
-    {'name': 'Peanut Toast', 'price': 18000, 'category': 'Toast', 'label': ''},
-    {
-      'name': 'Sugar Butter Toast',
-      'price': 16000,
-      'category': 'Toast',
-      'label': '',
-    },
-    {
-      'name': 'Telur Kampung 1/2 Matang',
-      'price': 12000,
-      'category': 'Toast',
-      'label': '',
-    },
-    {
-      'name': 'Mie Laksa',
-      'price': 27000,
-      'category': 'Main Dish',
-      'label': 'BEST SELLER',
-    },
-    {
-      'name': 'Nasi Lemak',
-      'price': 30000,
-      'category': 'Main Dish',
-      'label': 'SIGNATURE',
-    },
-    {
-      'name': 'Nasi Hainan',
-      'price': 31000,
-      'category': 'Main Dish',
-      'label': '',
-    },
-    {
-      'name': 'Mie Ayam Jasio',
-      'price': 33000,
-      'category': 'Main Dish',
-      'label': '',
-    },
-    {
-      'name': 'Mee Curry Uncle',
-      'price': 34000,
-      'category': 'Main Dish',
-      'label': '',
-    },
-    {
-      'name': 'Dimsum Udang Keju',
-      'price': 23000,
-      'category': 'Dimsum',
-      'label': '',
-    },
-    {'name': 'Siomay Ayam', 'price': 18000, 'category': 'Dimsum', 'label': ''},
-    {'name': 'Hakau', 'price': 21000, 'category': 'Dimsum', 'label': ''},
-    {'name': 'Gyoza', 'price': 19000, 'category': 'Dimsum', 'label': ''},
-    {
-      'name': 'Pisang Goreng Wijen Kaya',
-      'price': 23000,
-      'category': 'Snack',
-      'label': '',
-    },
-    {
-      'name': 'Kulit Crispy Original',
-      'price': 15000,
-      'category': 'Snack',
-      'label': '',
-    },
-    {
-      'name': 'Kopi Laoban (Hot)',
-      'price': 12000,
-      'category': 'Hot Drink',
-      'label': '',
-    },
-    {
-      'name': 'Kopi Susu Laoban (Hot)',
-      'price': 16000,
-      'category': 'Hot Drink',
-      'label': '',
-    },
-    {
-      'name': 'Es Kopi Susu Laoban',
-      'price': 18000,
-      'category': 'Cold Drink',
-      'label': '',
-    },
-    {
-      'name': 'Es Teh Tarik',
-      'price': 18000,
-      'category': 'Cold Drink',
-      'label': '',
-    },
-    {
-      'name': 'Es Kopi Susu Havana',
-      'price': 20000,
-      'category': 'Havana Series',
-      'label': '',
-    },
   ];
 
   void _navigateToCheckout() async {
@@ -186,6 +109,9 @@ class _MenuScreenState extends State<MenuScreen> {
 
   @override
   Widget build(BuildContext context) {
+    if (isLoading) {
+      return const Scaffold(body: Center(child: CircularProgressIndicator()));
+    }
     List<Map<String, dynamic>> filteredMenu = allMenuItems
         .where((item) => item['category'] == selectedCategory)
         .toList();
@@ -531,7 +457,7 @@ class _MenuScreenState extends State<MenuScreen> {
                   const SizedBox(height: 4),
                   // FIX: Harga diformat pakai helper
                   Text(
-                    'Rp ${_formatPrice(item['price'])}',
+                    'Rp ${_formatPrice(int.parse(item['price'].toString()))}',
                     style: TextStyle(
                       color: primaryRed,
                       fontWeight: FontWeight.bold,
@@ -543,8 +469,11 @@ class _MenuScreenState extends State<MenuScreen> {
                       ? Align(
                           alignment: Alignment.centerRight,
                           child: InkWell(
-                            onTap: () =>
-                                _updateCart(item['name'], item['price'], true),
+                            onTap: () => _updateCart(
+                              item['name'],
+                              int.parse(item['price'].toString()),
+                              true,
+                            ),
                             child: CircleAvatar(
                               radius: 14,
                               backgroundColor: primaryRed,
@@ -562,7 +491,7 @@ class _MenuScreenState extends State<MenuScreen> {
                             InkWell(
                               onTap: () => _updateCart(
                                 item['name'],
-                                item['price'],
+                                int.parse(item['price'].toString()),
                                 false,
                               ),
                               child: Container(
@@ -592,7 +521,7 @@ class _MenuScreenState extends State<MenuScreen> {
                             InkWell(
                               onTap: () => _updateCart(
                                 item['name'],
-                                item['price'],
+                                int.parse(item['price'].toString()),
                                 true,
                               ),
                               child: CircleAvatar(
