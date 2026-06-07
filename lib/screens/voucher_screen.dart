@@ -1,5 +1,6 @@
 import 'package:flutter/material.dart';
-import 'detail_voucher_screen.dart'; // 1. Tambahkan import ini
+import 'detail_voucher_screen.dart';
+import 'input_promo_screen.dart';
 
 class VoucherScreen extends StatelessWidget {
   const VoucherScreen({super.key});
@@ -11,13 +12,24 @@ class VoucherScreen extends StatelessWidget {
       appBar: AppBar(
         backgroundColor: Colors.transparent,
         elevation: 0,
-        leading: IconButton(
-          icon: const Icon(Icons.arrow_back, color: Color(0xFF750300)),
-          onPressed: () {}, 
-        ),
+        // ✅ REVISI: Logika tombol Back otomatis
+        leading: Navigator.canPop(context)
+            ? IconButton(
+                icon: const Icon(
+                  Icons.arrow_back_ios_new,
+                  color: Colors.black,
+                  size: 20,
+                ),
+                onPressed: () => Navigator.pop(context),
+              )
+            : null,
         title: const Text(
           'Voucher Saya',
-          style: TextStyle(color: Color(0xFF750300), fontWeight: FontWeight.bold, fontSize: 18),
+          style: TextStyle(
+            color: Color(0xFF750300),
+            fontWeight: FontWeight.bold,
+            fontSize: 18,
+          ),
         ),
         actions: [
           IconButton(
@@ -39,10 +51,9 @@ class VoucherScreen extends StatelessWidget {
               const SizedBox(height: 24),
               _buildSectionHeader(),
               const SizedBox(height: 16),
-              
-              // Kartu Voucher 1 (Best Seller)
+
               _buildVoucherCard(
-                context, // 2. Kirim context
+                context,
                 isBestSeller: true,
                 discountValue: '50',
                 discountUnit: '%',
@@ -51,10 +62,9 @@ class VoucherScreen extends StatelessWidget {
                 date: 'Berlaku s.d. 30 Nov 2024',
               ),
               const SizedBox(height: 16),
-              
-              // Kartu Voucher 2 (Potongan)
+
               _buildVoucherCard(
-                context, // 2. Kirim context
+                context,
                 isBestSeller: false,
                 discountValue: 'Rp20',
                 discountUnit: 'k',
@@ -63,8 +73,8 @@ class VoucherScreen extends StatelessWidget {
                 date: 'Berlaku s.d. 15 Des 2024',
               ),
               const SizedBox(height: 24),
-              
-              _buildPromoCodeField(),
+
+              _buildPromoCodeField(context),
               const SizedBox(height: 40),
             ],
           ),
@@ -125,12 +135,22 @@ class VoucherScreen extends StatelessWidget {
           children: const [
             Text(
               'EKSKLUSIF MEMBER',
-              style: TextStyle(color: Color(0xFFFDC424), fontWeight: FontWeight.bold, fontSize: 10, letterSpacing: 1),
+              style: TextStyle(
+                color: Color(0xFFFDC424),
+                fontWeight: FontWeight.bold,
+                fontSize: 10,
+                letterSpacing: 1,
+              ),
             ),
             SizedBox(height: 8),
             Text(
               'Hemat Hingga\n70% Hari Ini!',
-              style: TextStyle(color: Colors.white, fontWeight: FontWeight.bold, fontSize: 20, height: 1.2),
+              style: TextStyle(
+                color: Colors.white,
+                fontWeight: FontWeight.bold,
+                fontSize: 20,
+                height: 1.2,
+              ),
             ),
           ],
         ),
@@ -139,22 +159,16 @@ class VoucherScreen extends StatelessWidget {
   }
 
   Widget _buildSectionHeader() {
-    return Row(
-      mainAxisAlignment: MainAxisAlignment.spaceBetween,
-      children: const [
-        Text(
-          'Voucher Tersedia',
-          style: TextStyle(fontSize: 16, fontWeight: FontWeight.bold, color: Colors.black87),
-        ),
-        Text(
-          'Lihat Ketentuan',
-          style: TextStyle(fontSize: 12, fontWeight: FontWeight.bold, color: Color(0xFF750300)),
-        ),
-      ],
+    return const Text(
+      'Voucher Tersedia',
+      style: TextStyle(
+        fontSize: 16,
+        fontWeight: FontWeight.bold,
+        color: Colors.black87,
+      ),
     );
   }
 
-  // 3. Tambahkan BuildContext context pada parameter
   Widget _buildVoucherCard(
     BuildContext context, {
     required bool isBestSeller,
@@ -164,10 +178,8 @@ class VoucherScreen extends StatelessWidget {
     required String title,
     required String date,
   }) {
-    // 4. Bungkus Container dengan InkWell agar bisa diklik
     return InkWell(
       onTap: () {
-        // Navigasi ke halaman Detail
         Navigator.push(
           context,
           MaterialPageRoute(builder: (context) => const DetailVoucherScreen()),
@@ -179,13 +191,17 @@ class VoucherScreen extends StatelessWidget {
           color: Colors.white,
           borderRadius: BorderRadius.circular(16),
           boxShadow: [
-            BoxShadow(color: Colors.black.withOpacity(0.03), blurRadius: 10, offset: const Offset(0, 4))
-          ]
+            BoxShadow(
+              color: Colors.black.withOpacity(0.03),
+              blurRadius: 10,
+              offset: const Offset(0, 4),
+            ),
+          ],
         ),
         child: Row(
           children: [
             Container(
-              width: 100, 
+              width: 100,
               height: 120,
               decoration: BoxDecoration(
                 color: Colors.grey.shade300,
@@ -207,56 +223,118 @@ class VoucherScreen extends StatelessWidget {
                     if (isBestSeller)
                       Container(
                         margin: const EdgeInsets.only(bottom: 4),
-                        padding: const EdgeInsets.symmetric(horizontal: 4, vertical: 2),
+                        padding: const EdgeInsets.symmetric(
+                          horizontal: 4,
+                          vertical: 2,
+                        ),
                         decoration: BoxDecoration(
                           color: const Color(0xFFFDC424),
                           borderRadius: BorderRadius.circular(4),
                         ),
-                        child: const Text('BEST\nSELLER', style: TextStyle(fontSize: 7, fontWeight: FontWeight.bold, height: 1.1)),
+                        child: const Text(
+                          'BEST\nSELLER',
+                          style: TextStyle(
+                            fontSize: 7,
+                            fontWeight: FontWeight.bold,
+                            height: 1.1,
+                          ),
+                        ),
                       ),
                     Row(
                       crossAxisAlignment: CrossAxisAlignment.baseline,
                       textBaseline: TextBaseline.alphabetic,
                       children: [
-                        Text(discountValue, style: const TextStyle(fontSize: 20, fontWeight: FontWeight.bold, color: Color(0xFF750300))),
-                        Text(discountUnit, style: const TextStyle(fontSize: 12, fontWeight: FontWeight.bold, color: Color(0xFF750300))),
+                        Text(
+                          discountValue,
+                          style: const TextStyle(
+                            fontSize: 20,
+                            fontWeight: FontWeight.bold,
+                            color: Color(0xFF750300),
+                          ),
+                        ),
+                        Text(
+                          discountUnit,
+                          style: const TextStyle(
+                            fontSize: 12,
+                            fontWeight: FontWeight.bold,
+                            color: Color(0xFF750300),
+                          ),
+                        ),
                       ],
                     ),
-                    Text(discountLabel, style: const TextStyle(fontSize: 8, color: Colors.grey, fontWeight: FontWeight.bold)),
+                    Text(
+                      discountLabel,
+                      style: const TextStyle(
+                        fontSize: 8,
+                        color: Colors.grey,
+                        fontWeight: FontWeight.bold,
+                      ),
+                    ),
                   ],
                 ),
               ),
             ),
-            Expanded( 
+            Expanded(
               child: Padding(
-                padding: const EdgeInsets.only(right: 12.0, top: 12.0, bottom: 12.0),
+                padding: const EdgeInsets.only(
+                  right: 12.0,
+                  top: 12.0,
+                  bottom: 12.0,
+                ),
                 child: Column(
                   crossAxisAlignment: CrossAxisAlignment.start,
                   children: [
                     Text(
-                      title, 
-                      style: const TextStyle(fontWeight: FontWeight.bold, fontSize: 12, height: 1.2), 
-                      maxLines: 2, 
-                      overflow: TextOverflow.ellipsis
+                      title,
+                      style: const TextStyle(
+                        fontWeight: FontWeight.bold,
+                        fontSize: 12,
+                        height: 1.2,
+                      ),
+                      maxLines: 2,
+                      overflow: TextOverflow.ellipsis,
                     ),
                     const SizedBox(height: 6),
                     Row(
                       children: [
-                        const Icon(Icons.calendar_today, size: 10, color: Colors.grey),
+                        const Icon(
+                          Icons.calendar_today,
+                          size: 10,
+                          color: Colors.grey,
+                        ),
                         const SizedBox(width: 4),
-                        Expanded(child: Text(date, style: const TextStyle(fontSize: 9, color: Colors.grey), overflow: TextOverflow.ellipsis)),
+                        Expanded(
+                          child: Text(
+                            date,
+                            style: const TextStyle(
+                              fontSize: 9,
+                              color: Colors.grey,
+                            ),
+                            overflow: TextOverflow.ellipsis,
+                          ),
+                        ),
                       ],
                     ),
                     const SizedBox(height: 10),
                     Align(
                       alignment: Alignment.centerRight,
                       child: Container(
-                        padding: const EdgeInsets.symmetric(horizontal: 14, vertical: 6),
+                        padding: const EdgeInsets.symmetric(
+                          horizontal: 14,
+                          vertical: 6,
+                        ),
                         decoration: BoxDecoration(
                           color: const Color(0xFF750300),
                           borderRadius: BorderRadius.circular(8),
                         ),
-                        child: const Text('KLAIM', style: TextStyle(color: Colors.white, fontSize: 10, fontWeight: FontWeight.bold)),
+                        child: const Text(
+                          'KLAIM',
+                          style: TextStyle(
+                            color: Colors.white,
+                            fontSize: 10,
+                            fontWeight: FontWeight.bold,
+                          ),
+                        ),
                       ),
                     ),
                   ],
@@ -269,22 +347,41 @@ class VoucherScreen extends StatelessWidget {
     );
   }
 
-  Widget _buildPromoCodeField() {
-    return Container(
-      padding: const EdgeInsets.symmetric(horizontal: 16, vertical: 16),
-      decoration: BoxDecoration(
-        color: Colors.grey.shade200,
-        borderRadius: BorderRadius.circular(12),
-      ),
-      child: Row(
-        children: [
-          const Icon(Icons.confirmation_number_outlined, color: Colors.grey),
-          const SizedBox(width: 12),
-          const Expanded(
-            child: Text('Punya kode promo?', style: TextStyle(color: Colors.black87, fontSize: 13)),
-          ),
-          Text('Masukkan di sini', style: TextStyle(color: const Color(0xFF750300), fontWeight: FontWeight.bold, fontSize: 13)),
-        ],
+  Widget _buildPromoCodeField(BuildContext context) {
+    return InkWell(
+      onTap: () {
+        Navigator.push(
+          context,
+          MaterialPageRoute(builder: (context) => const InputPromoScreen()),
+        );
+      },
+      borderRadius: BorderRadius.circular(12),
+      child: Container(
+        padding: const EdgeInsets.symmetric(horizontal: 16, vertical: 16),
+        decoration: BoxDecoration(
+          color: Colors.grey.shade200,
+          borderRadius: BorderRadius.circular(12),
+        ),
+        child: Row(
+          children: [
+            const Icon(Icons.confirmation_number_outlined, color: Colors.grey),
+            const SizedBox(width: 12),
+            const Expanded(
+              child: Text(
+                'Punya kode promo?',
+                style: TextStyle(color: Colors.black87, fontSize: 13),
+              ),
+            ),
+            Text(
+              'Masukkan di sini',
+              style: TextStyle(
+                color: const Color(0xFF750300),
+                fontWeight: FontWeight.bold,
+                fontSize: 13,
+              ),
+            ),
+          ],
+        ),
       ),
     );
   }
