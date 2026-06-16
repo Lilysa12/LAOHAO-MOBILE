@@ -202,10 +202,14 @@ class _KonfirmasiPesananScreenState extends State<KonfirmasiPesananScreen> {
                   context,
                   MaterialPageRoute(
                     builder: (context) => PembayaranScreen(
-                      subtotal: widget.subtotal,
-                      cartQuantities: widget.cartQuantities,
-                      note: widget.note,
-                    ),
+  subtotal: widget.subtotal,
+  cartQuantities: widget.cartQuantities,
+  note: widget.note,
+
+  customerName: _namaController.text,
+  phoneNumber: _noHpController.text,
+  tableNumber: _noMejaController.text,
+),
                   ),
                 );
               },

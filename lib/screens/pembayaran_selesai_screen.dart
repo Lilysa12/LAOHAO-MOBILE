@@ -21,7 +21,7 @@ class PembayaranSelesaiScreen extends StatelessWidget {
     required this.tax,
     required this.finalTotal,
     required this.paymentMethod,
-    this.orderId = '#LHO-9921A', 
+    this.orderId = '#LHO-9921A',
     this.noMeja = '12',
     this.note = '',
   });
@@ -31,17 +31,25 @@ class PembayaranSelesaiScreen extends StatelessWidget {
   // =======================================================
   Future<void> _unduhStruk(BuildContext context) async {
     final pdf = pw.Document();
-    final String currentTime = DateFormat('dd MMM yyyy, hh:mm a').format(DateTime.now());
+    final String currentTime = DateFormat(
+      'dd MMM yyyy, hh:mm a',
+    ).format(DateTime.now());
 
     pdf.addPage(
       pw.Page(
-        pageFormat: PdfPageFormat.roll80, 
+        pageFormat: PdfPageFormat.roll80,
         build: (pw.Context context) {
           return pw.Column(
             crossAxisAlignment: pw.CrossAxisAlignment.start,
             children: [
               pw.Center(
-                child: pw.Text('LAO HAO', style: pw.TextStyle(fontSize: 24, fontWeight: pw.FontWeight.bold)),
+                child: pw.Text(
+                  'LAO HAO',
+                  style: pw.TextStyle(
+                    fontSize: 24,
+                    fontWeight: pw.FontWeight.bold,
+                  ),
+                ),
               ),
               pw.SizedBox(height: 10),
               pw.Text('Order ID: $orderId'),
@@ -49,24 +57,28 @@ class PembayaranSelesaiScreen extends StatelessWidget {
               pw.Text('Waktu: $currentTime'),
               pw.Text('Metode: $paymentMethod'),
               pw.Divider(borderStyle: pw.BorderStyle.dashed),
-              
+
               ...cartQuantities.entries.map((e) {
                 return pw.Padding(
                   padding: const pw.EdgeInsets.symmetric(vertical: 2),
                   child: pw.Row(
                     mainAxisAlignment: pw.MainAxisAlignment.spaceBetween,
-                    children: [
-                      pw.Text('${e.key} x${e.value}'),
-                    ],
+                    children: [pw.Text('${e.key} x${e.value}')],
                   ),
                 );
               }),
-              
+
               if (note.isNotEmpty) ...[
                 pw.SizedBox(height: 5),
-                pw.Text('Catatan: $note', style: pw.TextStyle(fontSize: 10, fontStyle: pw.FontStyle.italic)),
+                pw.Text(
+                  'Catatan: $note',
+                  style: pw.TextStyle(
+                    fontSize: 10,
+                    fontStyle: pw.FontStyle.italic,
+                  ),
+                ),
               ],
-              
+
               pw.Divider(borderStyle: pw.BorderStyle.dashed),
               pw.Row(
                 mainAxisAlignment: pw.MainAxisAlignment.spaceBetween,
@@ -86,8 +98,14 @@ class PembayaranSelesaiScreen extends StatelessWidget {
               pw.Row(
                 mainAxisAlignment: pw.MainAxisAlignment.spaceBetween,
                 children: [
-                  pw.Text('TOTAL:', style: pw.TextStyle(fontWeight: pw.FontWeight.bold)),
-                  pw.Text('Rp ${finalTotal.toInt().toString()}', style: pw.TextStyle(fontWeight: pw.FontWeight.bold)),
+                  pw.Text(
+                    'TOTAL:',
+                    style: pw.TextStyle(fontWeight: pw.FontWeight.bold),
+                  ),
+                  pw.Text(
+                    'Rp ${finalTotal.toInt().toString()}',
+                    style: pw.TextStyle(fontWeight: pw.FontWeight.bold),
+                  ),
                 ],
               ),
               pw.SizedBox(height: 20),
@@ -115,12 +133,15 @@ class PembayaranSelesaiScreen extends StatelessWidget {
       body: SafeArea(
         child: SingleChildScrollView(
           child: Padding(
-            padding: const EdgeInsets.symmetric(horizontal: 24.0, vertical: 40.0),
+            padding: const EdgeInsets.symmetric(
+              horizontal: 24.0,
+              vertical: 40.0,
+            ),
             child: Column(
               crossAxisAlignment: CrossAxisAlignment.center,
               children: [
                 const SizedBox(height: 20),
-                
+
                 Container(
                   width: 80,
                   height: 80,
@@ -128,11 +149,20 @@ class PembayaranSelesaiScreen extends StatelessWidget {
                     color: darkGreen,
                     shape: BoxShape.circle,
                     boxShadow: [
-                      BoxShadow(color: darkGreen.withOpacity(0.3), blurRadius: 15, offset: const Offset(0, 8)),
+                      BoxShadow(
+                        color: darkGreen.withOpacity(0.3),
+                        blurRadius: 15,
+                        offset: const Offset(0, 8),
+                      ),
                     ],
                   ),
                   child: const Center(
-                    child: Icon(Icons.check, color: Colors.white, size: 40, weight: 800),
+                    child: Icon(
+                      Icons.check,
+                      color: Colors.white,
+                      size: 40,
+                      weight: 800,
+                    ),
                   ),
                 ),
                 const SizedBox(height: 24),
@@ -140,7 +170,12 @@ class PembayaranSelesaiScreen extends StatelessWidget {
                 const Text(
                   'Pembayaran\nBerhasil!',
                   textAlign: TextAlign.center,
-                  style: TextStyle(fontSize: 28, fontWeight: FontWeight.w800, color: Colors.black, height: 1.2),
+                  style: TextStyle(
+                    fontSize: 28,
+                    fontWeight: FontWeight.w800,
+                    color: Colors.black,
+                    height: 1.2,
+                  ),
                 ),
                 const SizedBox(height: 12),
                 const Text(
@@ -150,11 +185,17 @@ class PembayaranSelesaiScreen extends StatelessWidget {
                 const SizedBox(height: 32),
 
                 Container(
-                  padding: const EdgeInsets.symmetric(vertical: 20, horizontal: 24),
+                  padding: const EdgeInsets.symmetric(
+                    vertical: 20,
+                    horizontal: 24,
+                  ),
                   decoration: BoxDecoration(
                     color: const Color(0xFFF9FAFB),
                     borderRadius: BorderRadius.circular(16),
-                    border: Border.all(color: const Color(0xFFF3F4F6), width: 1.5),
+                    border: Border.all(
+                      color: const Color(0xFFF3F4F6),
+                      width: 1.5,
+                    ),
                   ),
                   child: Row(
                     children: [
@@ -162,20 +203,52 @@ class PembayaranSelesaiScreen extends StatelessWidget {
                         child: Column(
                           crossAxisAlignment: CrossAxisAlignment.start,
                           children: [
-                            const Text('ORDER ID', style: TextStyle(color: Color(0xFF9CA3AF), fontSize: 12, fontWeight: FontWeight.w600)),
+                            const Text(
+                              'ORDER ID',
+                              style: TextStyle(
+                                color: Color(0xFF9CA3AF),
+                                fontSize: 12,
+                                fontWeight: FontWeight.w600,
+                              ),
+                            ),
                             const SizedBox(height: 4),
-                            Text(orderId, style: const TextStyle(color: Colors.black, fontSize: 18, fontWeight: FontWeight.w800)),
+                            Text(
+                              orderId,
+                              style: const TextStyle(
+                                color: Colors.black,
+                                fontSize: 18,
+                                fontWeight: FontWeight.w800,
+                              ),
+                            ),
                           ],
                         ),
                       ),
-                      Container(width: 1, height: 40, color: const Color(0xFFE5E7EB)),
+                      Container(
+                        width: 1,
+                        height: 40,
+                        color: const Color(0xFFE5E7EB),
+                      ),
                       Expanded(
                         child: Column(
                           crossAxisAlignment: CrossAxisAlignment.end,
                           children: [
-                            const Text('MEJA', style: TextStyle(color: Color(0xFF9CA3AF), fontSize: 12, fontWeight: FontWeight.w600)),
+                            const Text(
+                              'MEJA',
+                              style: TextStyle(
+                                color: Color(0xFF9CA3AF),
+                                fontSize: 12,
+                                fontWeight: FontWeight.w600,
+                              ),
+                            ),
                             const SizedBox(height: 4),
-                            Text(noMeja, style: const TextStyle(color: Color(0xFFFDBA2F), fontSize: 22, fontWeight: FontWeight.w900)),
+                            Text(
+                              noMeja,
+                              style: const TextStyle(
+                                color: Color(0xFFFDBA2F),
+                                fontSize: 22,
+                                fontWeight: FontWeight.w900,
+                              ),
+                            ),
                           ],
                         ),
                       ),
@@ -189,22 +262,46 @@ class PembayaranSelesaiScreen extends StatelessWidget {
                   children: [
                     Container(
                       margin: const EdgeInsets.only(top: 2),
-                      decoration: BoxDecoration(color: darkGreen, shape: BoxShape.circle),
+                      decoration: BoxDecoration(
+                        color: darkGreen,
+                        shape: BoxShape.circle,
+                      ),
                       padding: const EdgeInsets.all(4),
-                      child: const Icon(Icons.check, color: Colors.white, size: 14),
+                      child: const Icon(
+                        Icons.check,
+                        color: Colors.white,
+                        size: 14,
+                      ),
                     ),
                     const SizedBox(width: 16),
                     Expanded(
                       child: Column(
                         crossAxisAlignment: CrossAxisAlignment.start,
                         children: [
-                          const Text('Pesanan Diterima', style: TextStyle(color: Colors.black, fontWeight: FontWeight.w700, fontSize: 16)),
+                          const Text(
+                            'Pesanan Diterima',
+                            style: TextStyle(
+                              color: Colors.black,
+                              fontWeight: FontWeight.w700,
+                              fontSize: 16,
+                            ),
+                          ),
                           const SizedBox(height: 4),
-                          Text(currentTime, style: const TextStyle(color: Color(0xFF9CA3AF), fontSize: 13)),
+                          Text(
+                            currentTime,
+                            style: const TextStyle(
+                              color: Color(0xFF9CA3AF),
+                              fontSize: 13,
+                            ),
+                          ),
                           const SizedBox(height: 12),
                           const Text(
                             'Yeay, pesananmu sudah masuk dapur!\nKami akan segera mengantarkan hidangan hangat...',
-                            style: TextStyle(color: Color(0xFF9CA3AF), fontSize: 14, height: 1.5),
+                            style: TextStyle(
+                              color: Color(0xFF9CA3AF),
+                              fontSize: 14,
+                              height: 1.5,
+                            ),
                           ),
                         ],
                       ),
@@ -217,17 +314,33 @@ class PembayaranSelesaiScreen extends StatelessWidget {
                   onPressed: () => _unduhStruk(context),
                   style: OutlinedButton.styleFrom(
                     minimumSize: const Size(double.infinity, 56),
-                    side: const BorderSide(color: Color(0xFFE5E7EB), width: 1.5),
-                    shape: RoundedRectangleBorder(borderRadius: BorderRadius.circular(14)),
+                    side: const BorderSide(
+                      color: Color(0xFFE5E7EB),
+                      width: 1.5,
+                    ),
+                    shape: RoundedRectangleBorder(
+                      borderRadius: BorderRadius.circular(14),
+                    ),
                     backgroundColor: const Color(0xFFF9FAFB),
                     elevation: 0,
                   ),
                   child: const Row(
                     mainAxisAlignment: MainAxisAlignment.center,
                     children: [
-                      Icon(Icons.download_outlined, color: Color(0xFF6B7280), size: 20),
+                      Icon(
+                        Icons.download_outlined,
+                        color: Color(0xFF6B7280),
+                        size: 20,
+                      ),
                       SizedBox(width: 10),
-                      Text('Unduh Struk', style: TextStyle(color: Color(0xFF6B7280), fontWeight: FontWeight.w700, fontSize: 15)),
+                      Text(
+                        'Unduh Struk',
+                        style: TextStyle(
+                          color: Color(0xFF6B7280),
+                          fontWeight: FontWeight.w700,
+                          fontSize: 15,
+                        ),
+                      ),
                     ],
                   ),
                 ),
@@ -239,12 +352,18 @@ class PembayaranSelesaiScreen extends StatelessWidget {
                   },
                   child: Container(
                     decoration: BoxDecoration(
-                      border: Border(bottom: BorderSide(color: primaryRed, width: 1.5)),
+                      border: Border(
+                        bottom: BorderSide(color: primaryRed, width: 1.5),
+                      ),
                     ),
                     padding: const EdgeInsets.only(bottom: 2),
                     child: Text(
                       'Pesan Lagi',
-                      style: TextStyle(color: primaryRed, fontWeight: FontWeight.w700, fontSize: 15),
+                      style: TextStyle(
+                        color: primaryRed,
+                        fontWeight: FontWeight.w700,
+                        fontSize: 15,
+                      ),
                     ),
                   ),
                 ),

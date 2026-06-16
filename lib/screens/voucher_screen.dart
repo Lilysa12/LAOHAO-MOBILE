@@ -1,9 +1,43 @@
 import 'package:flutter/material.dart';
 import 'detail_voucher_screen.dart';
 import 'input_promo_screen.dart';
+import '../services/api_service.dart';
 
-class VoucherScreen extends StatelessWidget {
+class VoucherScreen extends StatefulWidget {
   const VoucherScreen({super.key});
+
+  @override
+  State<VoucherScreen> createState() => _VoucherScreenState();
+}
+
+class _VoucherScreenState extends State<VoucherScreen> {
+  List<dynamic> vouchers = [];
+  bool isLoading = true;
+
+  @override
+  void initState() {
+    super.initState();
+    loadVouchers();
+  }
+
+  Future<void> loadVouchers() async {
+    try {
+      final data = await ApiService.getVouchers();
+
+      setState(() {
+        vouchers = data;
+        isLoading = false;
+      });
+
+      print('JUMLAH VOUCHER: ${data.length}');
+    } catch (e) {
+      print('ERROR VOUCHER: $e');
+
+      setState(() {
+        isLoading = false;
+      });
+    }
+  }
 
   @override
   Widget build(BuildContext context) {
@@ -38,7 +72,11 @@ class VoucherScreen extends StatelessWidget {
           ),
         ],
       ),
-      body: SingleChildScrollView(
+      body: isLoading
+    ? const Center(
+        child: CircularProgressIndicator(),
+      )
+    : SingleChildScrollView(
         child: Padding(
           padding: const EdgeInsets.symmetric(horizontal: 20.0),
           child: Column(
@@ -52,26 +90,27 @@ class VoucherScreen extends StatelessWidget {
               _buildSectionHeader(),
               const SizedBox(height: 16),
 
-              _buildVoucherCard(
-                context,
-                isBestSeller: true,
-                discountValue: '50',
-                discountUnit: '%',
-                discountLabel: 'OFF',
-                title: 'Diskon 50%\nMinuman Favorit...',
-                date: 'Berlaku s.d. 30 Nov 2024',
-              ),
-              const SizedBox(height: 16),
-
-              _buildVoucherCard(
-                context,
-                isBestSeller: false,
-                discountValue: 'Rp20',
-                discountUnit: 'k',
-                discountLabel: 'POTONGAN',
-                title: 'Potongan\nLangsung untuk...',
-                date: 'Berlaku s.d. 15 Des 2024',
-              ),
+              ...vouchers.map((voucher) {
+  return Padding(
+    padding: const EdgeInsets.only(bottom: 16),
+    child: _buildVoucherCard(
+      context,
+      isBestSeller: voucher['id'] == 1,
+      discountValue: voucher['amount'].toString(),
+      discountUnit:
+          voucher['type'] == 'percent'
+              ? '%'
+              : 'Rp',
+      discountLabel:
+          voucher['type'] == 'percent'
+              ? 'OFF'
+              : 'POTONGAN',
+      title: voucher['title'],
+      date: voucher['badge_text'] ??
+          voucher['expiry_date'],
+    ),
+  );
+}).toList(),
               const SizedBox(height: 24),
 
               _buildPromoCodeField(context),

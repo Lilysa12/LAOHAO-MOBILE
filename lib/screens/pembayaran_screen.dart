@@ -1,16 +1,25 @@
 import 'package:flutter/material.dart';
-import 'pembayaran_selesai_screen.dart'; // <-- Import halaman pembayaran selesai
+import 'pembayaran_selesai_screen.dart';
+import '../services/api_service.dart';
 
 class PembayaranScreen extends StatefulWidget {
   final int subtotal;
   final Map<String, int> cartQuantities;
-  final String note; // <-- TAMBAHKAN INI
+  final String note;
+
+  final String customerName;
+  final String phoneNumber;
+  final String tableNumber;
 
   const PembayaranScreen({
     super.key,
     required this.subtotal,
     required this.cartQuantities,
-    required this.note, // <-- TAMBAHKAN INI
+    required this.note,
+
+    required this.customerName,
+    required this.phoneNumber,
+    required this.tableNumber,
   });
 
   @override
@@ -213,21 +222,50 @@ class _PembayaranScreenState extends State<PembayaranScreen> {
           Padding(
             padding: const EdgeInsets.fromLTRB(20, 0, 20, 30),
             child: ElevatedButton(
-              onPressed: () {
-                // <-- LOGIKA NAVIGASI KE PEMBAYARAN SELESAI
-                Navigator.push(
-                  context,
-                  MaterialPageRoute(
-                    builder: (context) => PembayaranSelesaiScreen(
-                      cartQuantities: widget.cartQuantities, // Meneruskan data keranjang
-                      subtotal: widget.subtotal,             // Meneruskan subtotal
-                      tax: tax,                              // Meneruskan pajak
-                      finalTotal: total,                     // Meneruskan total akhir
-                      paymentMethod: _selectedPayment,       // Meneruskan metode pembayaran yang dipilih (QRIS/Kasir/dll)
-                    ),
-                  ),
-                );
-              },
+              onPressed: () async {
+  try {
+    final result = await ApiService.createOrder(
+      customerName: widget.customerName,
+      phoneNumber: widget.phoneNumber,
+      tableNumber: widget.tableNumber,
+
+      items: widget.cartQuantities.entries
+          .map((e) => '${e.key} x${e.value}')
+          .join(', '),
+
+      subtotal: widget.subtotal,
+      totalPayment: total.toInt(),
+      paymentMethod: _selectedPayment,
+    );
+
+    final orderData = result['data'];
+
+    if (!context.mounted) return;
+
+    Navigator.push(
+      context,
+      MaterialPageRoute(
+        builder: (context) => PembayaranSelesaiScreen(
+          cartQuantities: widget.cartQuantities,
+          subtotal: widget.subtotal,
+          tax: tax,
+          finalTotal: total,
+          paymentMethod: _selectedPayment,
+
+          orderId: orderData['order_id'],
+          noMeja: widget.tableNumber,
+          note: widget.note,
+        ),
+      ),
+    );
+  } catch (e) {
+    ScaffoldMessenger.of(context).showSnackBar(
+      SnackBar(
+        content: Text('Gagal membuat pesanan: $e'),
+      ),
+    );
+  }
+},
               style: ElevatedButton.styleFrom(
                 backgroundColor: primaryRed,
                 minimumSize: const Size(double.infinity, 52),

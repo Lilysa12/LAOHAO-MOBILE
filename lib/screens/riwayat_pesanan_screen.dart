@@ -1,44 +1,51 @@
 import 'package:flutter/material.dart';
 import 'detail_pesanan_screen.dart';
-import 'menu_screen.dart';
 import 'main_screen.dart';
+import '../services/api_service.dart';
 
 // 1. Pastikan Nama Class adalah RiwayatPesananScreen
-class RiwayatPesananScreen extends StatelessWidget {
+class RiwayatPesananScreen extends StatefulWidget {
   const RiwayatPesananScreen({super.key});
+
+  @override
+  State<RiwayatPesananScreen> createState() => _RiwayatPesananScreenState();
+}
+
+class _RiwayatPesananScreenState extends State<RiwayatPesananScreen> {
+  List<dynamic> historyOrders = [];
+  bool isLoading = true;
+
+  @override
+  void initState() {
+    super.initState();
+    loadHistory();
+  }
+
+  Future<void> loadHistory() async {
+    try {
+      final data = await ApiService.getOrderHistory('08123456789');
+
+      setState(() {
+        historyOrders = data;
+        isLoading = false;
+      });
+    } catch (e) {
+      print(e);
+
+      setState(() {
+        isLoading = false;
+      });
+    }
+  }
 
   @override
   Widget build(BuildContext context) {
     final Color primaryRed = const Color(0xFF750300);
     final Color darkGreen = const Color(0xFF165C39);
 
-    // Dummy Data Riwayat sesuai desain gambar
-    final List<Map<String, dynamic>> historyOrders = [
-      {
-        'id': '#LH-992705',
-        'title': 'Sarapan Klasik Lao-Hao',
-        'date': '10 Nov 2024, 14:20',
-        'status': 'SELESAI',
-        'itemsCount': 2,
-        'total': 'Rp 48.500',
-      },
-      {
-        'id': '#LH-991822',
-        'title': 'Nasi Lemak Special',
-        'date': '08 Nov 2024, 12:45',
-        'status': 'SELESAI',
-        'itemsCount': 3,
-        'total': 'Rp 72.000',
-      },
-      {
-        'id': '#LH-987701',
-        'title': 'Teh Tarik',
-        'date': '05 Nov 2024, 16:10',
-        'status': 'DIBATALKAN',
-        'itemsCount': 2,
-        'total': 'Rp 18.000',
-      },
-    ];
+    if (isLoading) {
+      return const Center(child: CircularProgressIndicator());
+    }
 
     return ListView(
       physics: const BouncingScrollPhysics(),
@@ -70,12 +77,21 @@ class RiwayatPesananScreen extends StatelessWidget {
         const SizedBox(height: 16),
 
         // Memetakan data ke widget kartu
-        ...historyOrders
-            .map(
-              (order) =>
-                  _buildHistoryCard(context, order, primaryRed, darkGreen),
-            )
-            .toList(),
+        ...historyOrders.map((order) {
+          return _buildHistoryCard(
+            context,
+            {
+              'id': order['order_id'] ?? '',
+              'title': 'Pesanan Lao Hao',
+              'date': order['created_at'] ?? '',
+              'status': order['status'] ?? '',
+              'itemsCount': 1,
+              'total': 'Rp ${order['total_payment'] ?? 0}',
+            },
+            primaryRed,
+            darkGreen,
+          );
+        }).toList(),
 
         const SizedBox(height: 30),
       ],
@@ -88,7 +104,7 @@ class RiwayatPesananScreen extends StatelessWidget {
     Color primaryRed,
     Color darkGreen,
   ) {
-    bool isSelesai = order['status'] == 'SELESAI';
+    bool isSelesai = order['status'] == 'COMPLETED';
 
     return Container(
       margin: const EdgeInsets.only(bottom: 16),
