@@ -1,34 +1,39 @@
 import 'package:flutter/material.dart';
+import '../services/api_service.dart';
 
-class SemuaPromoScreen extends StatelessWidget {
+class SemuaPromoScreen extends StatefulWidget {
   const SemuaPromoScreen({super.key});
 
   @override
-  Widget build(BuildContext context) {
-    final List<Map<String, dynamic>> promoList = [
-      {
-        'label': 'VOUCHER SAYA',
-        'title': 'Diskon 50%\nMinuman Favorit',
-        'subtitle': 'Berlaku s.d. 30 Nov 2024',
-        'color': const Color(0xFF355E4E),
-        'isLightText': true,
-      },
-      {
-        'label': 'PAKET HEMAT',
-        'title': 'Lunch Kenyang\nNasi Lemak',
-        'subtitle': 'Rp 35.000',
-        'color': const Color(0xFFFFC107),
-        'isLightText': false,
-      },
-      {
-        'label': 'PROMO SPESIAL',
-        'title': 'Beli 1\nGratis 1',
-        'subtitle': 'Khusus Kopi Susu',
-        'color': const Color(0xFFE8505B),
-        'isLightText': true,
-      },
-    ];
+  State<SemuaPromoScreen> createState() => _SemuaPromoScreenState();
+}
 
+class _SemuaPromoScreenState extends State<SemuaPromoScreen> {
+  List<dynamic> promoList = [];
+  bool isLoading = true;
+
+  @override
+  void initState() {
+    super.initState();
+    _loadPromos();
+  }
+
+  // FUNGSI BACKEND: Menarik data promo asli dari database
+  Future<void> _loadPromos() async {
+    try {
+      final data = await ApiService.getPromos();
+      setState(() {
+        promoList = data;
+        isLoading = false;
+      });
+    } catch (e) {
+      print('Error loading promos: $e');
+      setState(() => isLoading = false);
+    }
+  }
+
+  @override
+  Widget build(BuildContext context) {
     return Scaffold(
       backgroundColor: const Color(0xFFF8F9FA),
       appBar: AppBar(
@@ -39,82 +44,51 @@ class SemuaPromoScreen extends StatelessWidget {
           onPressed: () => Navigator.pop(context),
         ),
         title: const Text(
-          'Pilihan Terbaik',
-          style: TextStyle(
-            color: Color(0xFF981A1A),
-            fontWeight: FontWeight.bold,
-          ),
+          'Semua Promo',
+          style: TextStyle(color: Color(0xFF981A1A), fontWeight: FontWeight.bold, fontSize: 18),
         ),
-        centerTitle: false,
       ),
-      body: ListView.builder(
-        padding: const EdgeInsets.all(20),
-        physics: const BouncingScrollPhysics(),
-        itemCount: promoList.length,
-        itemBuilder: (context, index) {
-          final promo = promoList[index];
-          final bool isLight = promo['isLightText'];
-
-          return Container(
-            margin: const EdgeInsets.only(bottom: 16),
-            padding: const EdgeInsets.all(16), // Padding dikecilkan jadi 16
-            height: 140, // Tinggi disamakan dengan card di Home (140)
-            decoration: BoxDecoration(
-              color: promo['color'],
-              borderRadius: BorderRadius.circular(16),
-              boxShadow: [
-                BoxShadow(
-                  color: Colors.black.withOpacity(0.05),
-                  blurRadius: 10,
-                  offset: const Offset(0, 4),
+      body: isLoading
+          ? const Center(child: CircularProgressIndicator())
+          : promoList.isEmpty
+              ? const Center(child: Text('Belum ada promo saat ini.', style: TextStyle(color: Colors.grey)))
+              : ListView.builder(
+                  padding: const EdgeInsets.all(20),
+                  itemCount: promoList.length,
+                  itemBuilder: (context, index) {
+                    final promo = promoList[index];
+                    // Mapping data database ke UI
+                    final String title = promo['title'] ?? 'Promo Spesial';
+                    final String subtitle = promo['subtitle'] ?? 'Cek detailnya sekarang!';
+                    final String label = promo['label'] ?? 'PROMO';
+                    
+                    return Container(
+                      margin: const EdgeInsets.only(bottom: 16),
+                      padding: const EdgeInsets.all(20),
+                      decoration: BoxDecoration(
+                        color: const Color(0xFF981A1A), // Menggunakan warna default merah
+                        borderRadius: BorderRadius.circular(16),
+                        boxShadow: [
+                          BoxShadow(color: Colors.black.withOpacity(0.1), blurRadius: 10, offset: const Offset(0, 4)),
+                        ],
+                      ),
+                      child: Column(
+                        crossAxisAlignment: CrossAxisAlignment.start,
+                        children: [
+                          Container(
+                            padding: const EdgeInsets.symmetric(horizontal: 8, vertical: 4),
+                            decoration: BoxDecoration(color: Colors.white.withOpacity(0.2), borderRadius: BorderRadius.circular(4)),
+                            child: Text(label, style: const TextStyle(color: Colors.white, fontSize: 10, fontWeight: FontWeight.bold)),
+                          ),
+                          const SizedBox(height: 12),
+                          Text(title, style: const TextStyle(color: Colors.white, fontSize: 16, fontWeight: FontWeight.bold, height: 1.3)),
+                          const SizedBox(height: 8),
+                          Text(subtitle, style: const TextStyle(color: Colors.white70, fontSize: 12)),
+                        ],
+                      ),
+                    );
+                  },
                 ),
-              ],
-            ),
-            child: Column(
-              crossAxisAlignment: CrossAxisAlignment.start,
-              children: [
-                Container(
-                  padding: const EdgeInsets.symmetric(horizontal: 8, vertical: 4),
-                  decoration: BoxDecoration(
-                    color: Colors.white.withOpacity(0.2),
-                    borderRadius: BorderRadius.circular(4),
-                  ),
-                  child: Text(
-                    promo['label'],
-                    style: TextStyle(
-                      color: isLight ? Colors.white : Colors.black87,
-                      fontSize: 10,
-                      fontWeight: FontWeight.bold,
-                    ),
-                  ),
-                ),
-                
-                const Spacer(),
-                
-                Text(
-                  promo['title'],
-                  style: TextStyle(
-                    color: isLight ? Colors.white : Colors.black87,
-                    fontSize: 16, // Font size dikecilkan jadi 16
-                    fontWeight: FontWeight.bold,
-                    height: 1.3,
-                  ),
-                ),
-                
-                const SizedBox(height: 8),
-                
-                Text(
-                  promo['subtitle'],
-                  style: TextStyle(
-                    color: isLight ? Colors.white70 : Colors.black54,
-                    fontSize: 12, // Font size subtitle dikecilkan jadi 12
-                  ),
-                ),
-              ],
-            ),
-          );
-        },
-      ),
     );
   }
 }

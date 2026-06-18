@@ -1,12 +1,70 @@
 import 'package:flutter/material.dart';
-import 'main_screen.dart'; // Import MainScreen sebagai tujuan routing
+import '../services/api_service.dart';
+import 'main_screen.dart'; 
 
-class DetailPesananScreen extends StatelessWidget {
-  const DetailPesananScreen({super.key});
+class DetailPesananScreen extends StatefulWidget {
+  final String orderId; // Menerima ID pesanan yang ingin dilihat detailnya
+
+  const DetailPesananScreen({super.key, required this.orderId});
+
+  @override
+  State<DetailPesananScreen> createState() => _DetailPesananScreenState();
+}
+
+class _DetailPesananScreenState extends State<DetailPesananScreen> {
+  final Color primaryRed = const Color(0xFF750300);
+  Map<String, dynamic>? orderDetail;
+  bool isLoading = true;
+
+  @override
+  void initState() {
+    super.initState();
+    _loadOrderDetail();
+  }
+
+  // FUNGSI BACKEND: Mengambil detail spesifik dari 1 pesanan berdasarkan ID
+  Future<void> _loadOrderDetail() async {
+    try {
+      final data = await ApiService.getOrderDetail(widget.orderId);
+      setState(() {
+        orderDetail = data;
+        isLoading = false;
+      });
+    } catch (e) {
+      print('Error load detail: $e');
+      setState(() => isLoading = false);
+    }
+  }
+
+  String _formatPrice(int price) {
+    return price.toString().replaceAllMapped(RegExp(r'(\d{1,3})(?=(\d{3})+(?!\d))'), (m) => '${m[1]}.');
+  }
 
   @override
   Widget build(BuildContext context) {
-    final Color primaryRed = const Color(0xFF750300);
+    if (isLoading) {
+      return Scaffold(
+        backgroundColor: const Color(0xFFF9FAFB),
+        appBar: AppBar(backgroundColor: Colors.white, elevation: 0),
+        body: const Center(child: CircularProgressIndicator()),
+      );
+    }
+
+    if (orderDetail == null) {
+      return Scaffold(
+        appBar: AppBar(backgroundColor: Colors.white, elevation: 0),
+        body: const Center(child: Text('Detail pesanan tidak ditemukan')),
+      );
+    }
+
+    // Ekstrak data dari database
+    final String status = orderDetail!['status'] ?? 'pending';
+    final String noMeja = orderDetail!['table_number'] ?? '-';
+    final String items = orderDetail!['items'] ?? '';
+    final String paymentMethod = orderDetail!['payment_method'] ?? 'QRIS';
+    final int subtotal = orderDetail!['subtotal'] ?? 0;
+    final int totalPayment = orderDetail!['total_payment'] ?? 0;
+    final int tax = totalPayment - subtotal; // Menghitung pajak kembali
 
     return Scaffold(
       backgroundColor: const Color(0xFFF9FAFB),
@@ -18,14 +76,7 @@ class DetailPesananScreen extends StatelessWidget {
           icon: const Icon(Icons.arrow_back, color: Colors.black87),
           onPressed: () => Navigator.pop(context),
         ),
-        title: const Text(
-          'Detail Pesanan',
-          style: TextStyle(
-            color: Colors.black87,
-            fontWeight: FontWeight.bold,
-            fontSize: 16,
-          ),
-        ),
+        title: const Text('Detail Pesanan', style: TextStyle(color: Colors.black87, fontWeight: FontWeight.bold, fontSize: 16)),
       ),
       body: SingleChildScrollView(
         padding: const EdgeInsets.all(20),
@@ -36,242 +87,97 @@ class DetailPesananScreen extends StatelessWidget {
             // --- 1. Info Pesanan Singkat ---
             Container(
               padding: const EdgeInsets.all(16),
-              decoration: BoxDecoration(
-                color: Colors.white,
-                borderRadius: BorderRadius.circular(16),
-              ),
+              decoration: BoxDecoration(color: Colors.white, borderRadius: BorderRadius.circular(16)),
               child: Column(
                 children: [
-                  Row(
-                    mainAxisAlignment: MainAxisAlignment.spaceBetween,
-                    children: [
-                      const Text(
-                        'Status',
-                        style: TextStyle(
-                          color: Colors.grey,
-                          fontSize: 12,
-                          fontWeight: FontWeight.bold,
-                        ),
-                      ),
-                      Container(
-                        padding: const EdgeInsets.symmetric(
-                          horizontal: 8,
-                          vertical: 4,
-                        ),
-                        decoration: BoxDecoration(
-                          color: Colors.green.shade50,
-                          borderRadius: BorderRadius.circular(8),
-                        ),
-                        child: const Text(
-                          'SELESAI',
-                          style: TextStyle(
-                            color: Colors.green,
-                            fontSize: 10,
-                            fontWeight: FontWeight.bold,
-                          ),
-                        ),
-                      ),
-                    ],
-                  ),
-                  const Padding(
-                    padding: EdgeInsets.symmetric(vertical: 12),
-                    child: Divider(height: 1),
-                  ),
-                  Row(
-                    mainAxisAlignment: MainAxisAlignment.spaceBetween,
-                    children: const [
-                      Text(
-                        'Tanggal',
-                        style: TextStyle(
-                          color: Colors.grey,
-                          fontSize: 12,
-                          fontWeight: FontWeight.bold,
-                        ),
-                      ),
-                      Text(
-                        '10 Nov 2024, 14:20',
-                        style: TextStyle(
-                          fontWeight: FontWeight.bold,
-                          fontSize: 12,
-                        ),
-                      ),
-                    ],
-                  ),
-                  const SizedBox(height: 12),
-                  Row(
-                    mainAxisAlignment: MainAxisAlignment.spaceBetween,
-                    children: const [
-                      Text(
-                        'Order ID',
-                        style: TextStyle(
-                          color: Colors.grey,
-                          fontSize: 12,
-                          fontWeight: FontWeight.bold,
-                        ),
-                      ),
-                      Text(
-                        '#LH-992705',
-                        style: TextStyle(
-                          fontWeight: FontWeight.w900,
-                          fontSize: 12,
-                        ),
-                      ),
-                    ],
-                  ),
+                  _buildInfoRow('Status', status.toUpperCase(), isStatus: true, statusValue: status),
+                  const Divider(height: 24),
+                  _buildInfoRow('Nomor Meja', noMeja),
+                  const Divider(height: 24),
+                  _buildInfoRow('Metode Pembayaran', paymentMethod),
                 ],
               ),
             ),
-            const SizedBox(height: 20),
+            const SizedBox(height: 24),
 
-            // --- 2. Rincian Item ---
-            const Text(
-              'Detail Item',
-              style: TextStyle(fontWeight: FontWeight.bold, fontSize: 16),
-            ),
+            // --- 2. Daftar Item Makanan ---
+            const Text('Daftar Pesanan', style: TextStyle(fontWeight: FontWeight.bold, fontSize: 16)),
             const SizedBox(height: 12),
             Container(
               padding: const EdgeInsets.all(16),
-              decoration: BoxDecoration(
-                color: Colors.white,
-                borderRadius: BorderRadius.circular(16),
-              ),
-              child: Column(
-                children: [
-                  _buildItemRow('Sarapan Klasik Lao-Hao', 1, '35.000'),
-                  const SizedBox(height: 12),
-                  _buildItemRow('Kopi O Hangat', 1, '13.500'),
-                ],
-              ),
+              decoration: BoxDecoration(color: Colors.white, borderRadius: BorderRadius.circular(16)),
+              child: Text(items, style: const TextStyle(height: 1.5, fontSize: 14)), // Teks keranjang dari database
             ),
-            const SizedBox(height: 20),
+            const SizedBox(height: 24),
 
             // --- 3. Rincian Pembayaran ---
-            const Text(
-              'Rincian Pembayaran',
-              style: TextStyle(fontWeight: FontWeight.bold, fontSize: 16),
-            ),
+            const Text('Rincian Pembayaran', style: TextStyle(fontWeight: FontWeight.bold, fontSize: 16)),
             const SizedBox(height: 12),
             Container(
               padding: const EdgeInsets.all(16),
-              decoration: BoxDecoration(
-                color: Colors.white,
-                borderRadius: BorderRadius.circular(16),
-              ),
+              decoration: BoxDecoration(color: Colors.white, borderRadius: BorderRadius.circular(16)),
               child: Column(
                 children: [
-                  _buildPriceRow('Subtotal', 'Rp 48.500'),
-                  const SizedBox(height: 8),
-                  _buildPriceRow('Biaya Layanan', 'Rp 0'),
-                  const Padding(
-                    padding: EdgeInsets.symmetric(vertical: 12),
-                    child: Divider(height: 1),
-                  ),
+                  _buildPriceRow('Subtotal', 'Rp ${_formatPrice(subtotal)}'),
+                  const SizedBox(height: 12),
+                  _buildPriceRow('Pajak (10%)', 'Rp ${_formatPrice(tax)}'),
+                  const Divider(height: 24),
                   Row(
                     mainAxisAlignment: MainAxisAlignment.spaceBetween,
                     children: [
-                      const Text(
-                        'Total Pembayaran',
-                        style: TextStyle(
-                          fontWeight: FontWeight.bold,
-                          fontSize: 14,
-                        ),
-                      ),
-                      Text(
-                        'Rp 48.500',
-                        style: TextStyle(
-                          fontWeight: FontWeight.w900,
-                          fontSize: 16,
-                          color: primaryRed,
-                        ),
-                      ),
+                      const Text('Total Pembayaran', style: TextStyle(fontWeight: FontWeight.bold, fontSize: 14)),
+                      Text('Rp ${_formatPrice(totalPayment)}', style: TextStyle(fontWeight: FontWeight.bold, fontSize: 16, color: primaryRed)),
                     ],
                   ),
                 ],
               ),
             ),
+            const SizedBox(height: 40),
           ],
         ),
       ),
-      // --- Tombol Pesan Lagi (Melayang di bawah) ---
-      bottomNavigationBar: Container(
+      bottomNavigationBar: Padding(
         padding: const EdgeInsets.all(20),
-        decoration: BoxDecoration(
-          color: Colors.white,
-          boxShadow: [
-            BoxShadow(
-              color: Colors.black.withOpacity(0.05),
-              blurRadius: 10,
-              offset: const Offset(0, -5),
-            ),
-          ],
-        ),
         child: ElevatedButton(
           onPressed: () {
-            // ✅ Menggunakan pushAndRemoveUntil untuk membuka Tab Menu
             Navigator.pushAndRemoveUntil(
               context,
-              MaterialPageRoute(
-                builder: (context) => const MainScreen(initialIndex: 1),
-              ),
+              MaterialPageRoute(builder: (context) => const MainScreen(initialIndex: 1)),
               (route) => false,
             );
           },
           style: ElevatedButton.styleFrom(
             backgroundColor: primaryRed,
             padding: const EdgeInsets.symmetric(vertical: 16),
-            shape: RoundedRectangleBorder(
-              borderRadius: BorderRadius.circular(12),
-            ),
+            shape: RoundedRectangleBorder(borderRadius: BorderRadius.circular(12)),
             elevation: 0,
           ),
-          child: const Text(
-            'Pesan Lagi',
-            style: TextStyle(
-              fontSize: 16,
-              fontWeight: FontWeight.bold,
-              color: Colors.white,
-            ),
-          ),
+          child: const Text('Pesan Lagi', style: TextStyle(fontSize: 16, fontWeight: FontWeight.bold, color: Colors.white)),
         ),
       ),
     );
   }
 
-  // Helper untuk List Makanan
-  Widget _buildItemRow(String name, int qty, String price) {
+  Widget _buildInfoRow(String label, String value, {bool isStatus = false, String statusValue = ''}) {
+    Color valColor = Colors.black87;
+    if (isStatus) {
+      valColor = (statusValue == 'ready' || statusValue == 'completed') ? Colors.green : Colors.orange;
+    }
     return Row(
-      crossAxisAlignment: CrossAxisAlignment.start,
+      mainAxisAlignment: MainAxisAlignment.spaceBetween,
       children: [
-        Text('${qty}x', style: const TextStyle(fontWeight: FontWeight.bold)),
-        const SizedBox(width: 12),
-        Expanded(
-          child: Text(
-            name,
-            style: const TextStyle(fontWeight: FontWeight.w600),
-          ),
-        ),
-        Text('Rp $price', style: const TextStyle(fontWeight: FontWeight.w600)),
+        Text(label, style: const TextStyle(color: Colors.grey, fontSize: 13, fontWeight: FontWeight.bold)),
+        Text(value, style: TextStyle(fontWeight: FontWeight.bold, color: valColor, fontSize: 13)),
       ],
     );
   }
 
-  // Helper untuk Harga
   Widget _buildPriceRow(String label, String value) {
     return Row(
       mainAxisAlignment: MainAxisAlignment.spaceBetween,
       children: [
-        Text(
-          label,
-          style: const TextStyle(
-            color: Colors.grey,
-            fontSize: 12,
-            fontWeight: FontWeight.bold,
-          ),
-        ),
-        Text(
-          value,
-          style: const TextStyle(fontWeight: FontWeight.w600, fontSize: 12),
-        ),
+        Text(label, style: const TextStyle(color: Colors.grey, fontSize: 13, fontWeight: FontWeight.bold)),
+        Text(value, style: const TextStyle(fontWeight: FontWeight.bold, fontSize: 14)),
       ],
     );
   }

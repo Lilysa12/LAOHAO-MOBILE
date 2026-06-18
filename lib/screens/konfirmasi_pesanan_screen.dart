@@ -1,8 +1,8 @@
 import 'package:flutter/material.dart';
+import 'package:supabase_flutter/supabase_flutter.dart'; // Import SDK Supabase
 import 'pembayaran_screen.dart';
 
 class KonfirmasiPesananScreen extends StatefulWidget {
-  // Menangkap data dari halaman Keranjang
   final int subtotal;
   final Map<String, int> cartQuantities;
   final String note;
@@ -15,8 +15,7 @@ class KonfirmasiPesananScreen extends StatefulWidget {
   });
 
   @override
-  State<KonfirmasiPesananScreen> createState() =>
-      _KonfirmasiPesananScreenState();
+  State<KonfirmasiPesananScreen> createState() => _KonfirmasiPesananScreenState();
 }
 
 class _KonfirmasiPesananScreenState extends State<KonfirmasiPesananScreen> {
@@ -25,12 +24,27 @@ class _KonfirmasiPesananScreenState extends State<KonfirmasiPesananScreen> {
   final TextEditingController _noHpController = TextEditingController();
 
   final Color primaryRed = const Color(0xFF750300);
+  
+  // Inisialisasi Supabase Client untuk mengambil session user aktif
+  final SupabaseClient _supabase = Supabase.instance.client;
 
   @override
   void initState() {
     super.initState();
-    _namaController.text = "Annasya Maulafidatu";
-    _noHpController.text = "089123456789";
+    _loadCurrentUserData();
+  }
+
+  // FUNGSI BACKEND UTAMA: Mengambil data user yang sedang login di Supabase Auth
+  void _loadCurrentUserData() {
+    final user = _supabase.auth.currentUser;
+    if (user != null) {
+      setState(() {
+        // Mengambil nama lengkap dari user_metadata yang didaftarkan saat sign up
+        _namaController.text = user.userMetadata?['full_name'] ?? "";
+        // Mengambil email atau phone dari data kredensial akun
+        _noHpController.text = user.phone ?? user.email ?? "";
+      });
+    }
   }
 
   @override
@@ -39,6 +53,13 @@ class _KonfirmasiPesananScreenState extends State<KonfirmasiPesananScreen> {
     _namaController.dispose();
     _noHpController.dispose();
     super.dispose();
+  }
+
+  String _formatPrice(int price) {
+    return price.toString().replaceAllMapped(
+      RegExp(r'(\d{1,3})(?=(\d{3})+(?!\d))'),
+      (m) => '${m[1]}.',
+    );
   }
 
   @override
@@ -50,244 +71,135 @@ class _KonfirmasiPesananScreenState extends State<KonfirmasiPesananScreen> {
         elevation: 0,
         centerTitle: true,
         leading: IconButton(
-          icon: const Icon(Icons.arrow_back_ios, color: Colors.black, size: 20),
+          icon: const Icon(Icons.arrow_back, color: Colors.black87),
           onPressed: () => Navigator.pop(context),
         ),
         title: const Text(
           'Konfirmasi Pesanan',
-          style: TextStyle(
-            color: Colors.black,
-            fontWeight: FontWeight.w800,
-            fontSize: 18,
-          ),
-        ),
-        bottom: PreferredSize(
-          preferredSize: const Size.fromHeight(1),
-          child: Container(color: const Color(0xFFF3F4F6), height: 1),
+          style: TextStyle(color: Colors.black87, fontWeight: FontWeight.bold, fontSize: 16),
         ),
       ),
-      body: Column(
-        children: [
-          Expanded(
-            child: SingleChildScrollView(
-              physics: const BouncingScrollPhysics(),
-              child: Padding(
-                padding: const EdgeInsets.all(20.0),
-                child: Column(
-                  crossAxisAlignment: CrossAxisAlignment.start,
+      body: SingleChildScrollView(
+        padding: const EdgeInsets.all(24.0),
+        physics: const BouncingScrollPhysics(),
+        child: Column(
+          crossAxisAlignment: CrossAxisAlignment.start,
+          children: [
+            const Text(
+              'Informasi Pelanggan',
+              style: TextStyle(fontSize: 16, fontWeight: FontWeight.bold, color: Colors.black87),
+            ),
+            const SizedBox(height: 20),
+
+            // FORM INPUT NOMOR MEJA (Wajib diisi customer)
+            _buildInputField(
+              label: 'NOMOR MEJA',
+              hint: 'Contoh: 05',
+              controller: _noMejaController,
+              keyboardType: TextInputType.number,
+            ),
+            const SizedBox(height: 18),
+
+            // FORM NAMA (Otomatis terisi dari Supabase)
+            _buildInputField(
+              label: 'NAMA LENGKAP',
+              hint: 'Nama Anda',
+              controller: _namaController,
+              isReadOnly: true, // Di-lock agar sesuai akun login
+            ),
+            const SizedBox(height: 18),
+
+            // FORM KONTAK (Otomatis terisi dari Supabase)
+            _buildInputField(
+              label: 'NOMOR TELEPON / EMAIL',
+              hint: '08xxxxxxxxxx',
+              controller: _noHpController,
+              keyboardType: TextInputType.phone,
+            ),
+            const SizedBox(height: 40),
+
+            // TOMBOL LANJUT KE PEMBAYARAN
+            SizedBox(
+              width: double.infinity,
+              height: 52,
+              child: ElevatedButton(
+                onPressed: () {
+                  if (_noMejaController.text.trim().isEmpty) {
+                    ScaffoldMessenger.of(context).showSnackBar(
+                      const SnackBar(content: Text('Nomor meja harus diisi sebelum melanjutkan!')),
+                    );
+                    return;
+                  }
+
+                  // Mengirimkan data dinamis ke halaman berikutnya
+                  Navigator.push(
+                    context,
+                    MaterialPageRoute(
+                      builder: (context) => PembayaranScreen(
+                        subtotal: widget.subtotal,
+                        cartQuantities: widget.cartQuantities,
+                        note: widget.note,
+                        customerName: _namaController.text,
+                        phoneNumber: _noHpController.text,
+                        tableNumber: _noMejaController.text,
+                      ),
+                    ),
+                  );
+                },
+                style: ElevatedButton.styleFrom(
+                  backgroundColor: primaryRed,
+                  shape: RoundedRectangleBorder(borderRadius: BorderRadius.circular(12)),
+                  elevation: 0,
+                ),
+                child: const Row(
+                  mainAxisAlignment: MainAxisAlignment.center,
                   children: [
-                    // Header Lokasi Cabang
-                    Row(
-                      mainAxisAlignment: MainAxisAlignment.center,
-                      children: [
-                        Container(
-                          padding: const EdgeInsets.all(8),
-                          decoration: const BoxDecoration(
-                            color: Color(0xFFFEF2F2),
-                            shape: BoxShape.circle,
-                          ),
-                          child: Icon(
-                            Icons.location_on,
-                            color: primaryRed,
-                            size: 20,
-                          ),
-                        ),
-                        const SizedBox(width: 12),
-                        const Text(
-                          'Laoban Malang',
-                          style: TextStyle(
-                            fontSize: 18,
-                            fontWeight: FontWeight.bold,
-                            color: Colors.black,
-                          ),
-                        ),
-                      ],
-                    ),
-                    const SizedBox(height: 24),
-
-                    // Teks Instruksi
-                    const Text(
-                      'Lengkapi Data Pesanan',
-                      style: TextStyle(
-                        fontSize: 16,
-                        fontWeight: FontWeight.bold,
-                        color: Colors.black,
-                      ),
-                    ),
-                    const SizedBox(height: 6),
-                    const Text(
-                      'Masukkan nomor meja Anda. Data diri di bawah telah disesuaikan otomatis dengan akun Anda.',
-                      style: TextStyle(
-                        fontSize: 13,
-                        color: Color(0xFF6B7280),
-                        height: 1.5,
-                      ),
-                    ),
-                    const SizedBox(height: 20),
-
-                    // Card Input Nomor Meja
-                    _buildInputSection(
-                      label: 'No Meja',
-                      controller: _noMejaController,
-                      hint: 'Contoh: IN-5',
-                      isReadOnly: false,
-                    ),
-                    const SizedBox(height: 20),
-
-                    // Card Data Diri (Auto-filled)
-                    Container(
-                      padding: const EdgeInsets.all(16),
-                      decoration: BoxDecoration(
-                        color: Colors.white,
-                        borderRadius: BorderRadius.circular(16),
-                        border: Border.all(
-                          color: const Color(0xFFF3F4F6),
-                          width: 1.5,
-                        ),
-                      ),
-                      child: Column(
-                        crossAxisAlignment: CrossAxisAlignment.start,
-                        children: [
-                          _buildInputSection(
-                            label: 'Nama Lengkap',
-                            controller: _namaController,
-                            isReadOnly: true,
-                          ),
-                          const SizedBox(height: 16),
-                          _buildInputSection(
-                            label: 'No Handphone',
-                            controller: _noHpController,
-                            isReadOnly: true,
-                          ),
-                        ],
-                      ),
-                    ),
+                    Text('Lanjut ke Pembayaran', style: TextStyle(color: Colors.white, fontWeight: FontWeight.w800, fontSize: 15)),
+                    SizedBox(width: 8),
+                    Icon(Icons.arrow_forward, color: Colors.white, size: 18),
                   ],
                 ),
               ),
             ),
-          ),
-
-          // Sticky Bottom Button
-          Container(
-            padding: const EdgeInsets.fromLTRB(20, 20, 20, 30),
-            decoration: BoxDecoration(
-              color: Colors.white,
-              borderRadius: const BorderRadius.vertical(
-                top: Radius.circular(24),
-              ),
-              boxShadow: [
-                BoxShadow(
-                  color: Colors.black.withOpacity(0.05),
-                  blurRadius: 10,
-                  offset: const Offset(0, -5),
-                ),
-              ],
-            ),
-            child: ElevatedButton(
-              onPressed: () {
-                if (_noMejaController.text.isEmpty) {
-                  ScaffoldMessenger.of(context).showSnackBar(
-                    const SnackBar(
-                      content: Text('Nomor meja wajib diisi!'),
-                      backgroundColor: Colors.red,
-                      behavior: SnackBarBehavior.floating,
-                    ),
-                  );
-                  return;
-                }
-
-                // Meneruskan data ke Halaman Pembayaran
-                Navigator.push(
-                  context,
-                  MaterialPageRoute(
-                    builder: (context) => PembayaranScreen(
-  subtotal: widget.subtotal,
-  cartQuantities: widget.cartQuantities,
-  note: widget.note,
-
-  customerName: _namaController.text,
-  phoneNumber: _noHpController.text,
-  tableNumber: _noMejaController.text,
-),
-                  ),
-                );
-              },
-              style: ElevatedButton.styleFrom(
-                backgroundColor: primaryRed,
-                minimumSize: const Size(double.infinity, 52),
-                shape: RoundedRectangleBorder(
-                  borderRadius: BorderRadius.circular(12),
-                ),
-                elevation: 0,
-              ),
-              child: const Row(
-                mainAxisAlignment: MainAxisAlignment.center,
-                children: [
-                  Text(
-                    'Pilih Pembayaran',
-                    style: TextStyle(
-                      color: Colors.white,
-                      fontWeight: FontWeight.w800,
-                      fontSize: 16,
-                    ),
-                  ),
-                  SizedBox(width: 8),
-                  Icon(Icons.arrow_forward_ios, color: Colors.white, size: 16),
-                ],
-              ),
-            ),
-          ),
-        ],
+          ],
+        ),
       ),
     );
   }
 
-  Widget _buildInputSection({
+  Widget _buildInputField({
     required String label,
+    required String hint,
     required TextEditingController controller,
-    String hint = '',
-    required bool isReadOnly,
+    bool isReadOnly = false,
+    TextInputType keyboardType = TextInputType.text,
   }) {
     return Column(
       crossAxisAlignment: CrossAxisAlignment.start,
       children: [
         Text(
           label,
-          style: const TextStyle(
-            fontSize: 13,
-            fontWeight: FontWeight.w700,
-            color: Colors.black87,
-          ),
+          style: const TextStyle(fontSize: 11, fontWeight: FontWeight.w800, color: Colors.grey, letterSpacing: 0.8),
         ),
         const SizedBox(height: 8),
         TextField(
           controller: controller,
           readOnly: isReadOnly,
-          style: const TextStyle(fontSize: 14, fontWeight: FontWeight.w500),
+          keyboardType: keyboardType,
+          style: const TextStyle(fontSize: 14, fontWeight: FontWeight.w600, color: Colors.black87),
           decoration: InputDecoration(
             hintText: hint,
             hintStyle: const TextStyle(color: Color(0xFF9CA3AF), fontSize: 14),
-            filled: isReadOnly,
-            fillColor: isReadOnly ? const Color(0xFFF8F9FA) : Colors.white,
-            contentPadding: const EdgeInsets.symmetric(
-              horizontal: 16,
-              vertical: 14,
-            ),
+            filled: true,
+            fillColor: isReadOnly ? const Color(0xFFF8F9FA) : const Color(0xFFF3F4F6),
+            contentPadding: const EdgeInsets.symmetric(horizontal: 16, vertical: 16),
             enabledBorder: OutlineInputBorder(
-              borderRadius: BorderRadius.circular(10),
-              borderSide: BorderSide(
-                color: isReadOnly
-                    ? Colors.transparent
-                    : const Color(0xFFDEE2E6),
-              ),
+              borderRadius: BorderRadius.circular(12),
+              borderSide: const BorderSide(color: Colors.transparent),
             ),
             focusedBorder: OutlineInputBorder(
-              borderRadius: BorderRadius.circular(10),
-              borderSide: BorderSide(
-                color: isReadOnly ? Colors.transparent : primaryRed,
-                width: 1.5,
-              ),
+              borderRadius: BorderRadius.circular(12),
+              borderSide: BorderSide(color: primaryRed, width: 1.5),
             ),
           ),
         ),
