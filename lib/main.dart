@@ -1,8 +1,18 @@
 import 'package:flutter/material.dart';
+import 'package:supabase_flutter/supabase_flutter.dart';
 import 'screens/login_screen.dart';
-import 'screens/main_screen.dart'; 
+import 'screens/main_screen.dart';
 
-void main() {
+void main() async {
+  // Wajib dipanggil sebelum menggunakan ke layanan async (seperti Supabase) di main()
+  WidgetsFlutterBinding.ensureInitialized();
+
+  // Inisialisasi Supabase secara global
+  await Supabase.initialize(
+    url: 'https://jxeaplzfgydytostlvmi.supabase.co',
+    anonKey: 'sb_publishable_PPdS9m0kJl8rKerxbRDMLA_Nh9JaOCY', 
+  );
+
   runApp(const LaoHaoApp());
 }
 
@@ -18,18 +28,18 @@ class LaoHaoApp extends StatelessWidget {
         useMaterial3: true,
       ),
       debugShowCheckedModeBanner: false,
-      
+
       // Mengatur halaman awal ke '/'
-      initialRoute: '/', 
-      
-      // Mendefinisikan route agar aplikasi bisa berpindah halaman dengan aman
+      initialRoute: '/',
+
+      // Daftar route navigasi aplikasi
       routes: {
         '/': (context) => const LoginScreen(),
         '/login': (context) => const LoginScreen(),
         '/main': (context) => const MainScreen(),
       },
-      
-      // Penanganan error navigasi agar tidak muncul layar merah fatal
+
+      // Penanganan error navigasi jika route tidak ditemukan
       onUnknownRoute: (settings) {
         return MaterialPageRoute(builder: (context) => const LoginScreen());
       },

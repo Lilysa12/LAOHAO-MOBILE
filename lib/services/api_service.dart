@@ -1,52 +1,48 @@
 import 'dart:convert';
 import 'package:http/http.dart' as http;
+import 'package:supabase_flutter/supabase_flutter.dart';
 
 class ApiService {
-  static const String baseUrl = 'http://127.0.0.1:8000/api/customer';
+  // Inisialisasi client Supabase untuk query ke database
+  static final SupabaseClient _supabase = Supabase.instance.client;
+
+  // URL untuk endpoint eksternal seperti Midtrans
+  static const String webBackendUrl = 'http://127.0.0.1:8000/api';
 
   // =========================
   // MENU
   // =========================
   static Future<List<dynamic>> getMenus() async {
-    final response = await http.get(
-      Uri.parse('$baseUrl/menus'),
-    );
-
-    if (response.statusCode == 200) {
-      return jsonDecode(response.body);
+    try {
+      final data = await _supabase.from('menus').select();
+      return data;
+    } catch (e) {
+      throw Exception('Gagal mengambil menu: $e');
     }
-
-    throw Exception('Gagal mengambil menu');
   }
 
   // =========================
   // VOUCHER
   // =========================
   static Future<List<dynamic>> getVouchers() async {
-    final response = await http.get(
-      Uri.parse('$baseUrl/vouchers'),
-    );
-
-    if (response.statusCode == 200) {
-      return jsonDecode(response.body);
+    try {
+      final data = await _supabase.from('vouchers').select();
+      return data;
+    } catch (e) {
+      throw Exception('Gagal mengambil voucher: $e');
     }
-
-    throw Exception('Gagal mengambil voucher');
   }
 
   // =========================
   // PROMO
   // =========================
   static Future<List<dynamic>> getPromos() async {
-    final response = await http.get(
-      Uri.parse('$baseUrl/promos'),
-    );
-
-    if (response.statusCode == 200) {
-      return jsonDecode(response.body);
+    try {
+      final data = await _supabase.from('promos').select();
+      return data;
+    } catch (e) {
+      throw Exception('Gagal mengambil promo: $e');
     }
-
-    throw Exception('Gagal mengambil promo');
   }
 
   // =========================
@@ -61,12 +57,10 @@ class ApiService {
     required int totalPayment,
     required String paymentMethod,
   }) async {
-    final response = await http.post(
-      Uri.parse('$baseUrl/orders'),
-      headers: {
-        'Content-Type': 'application/json',
-      },
-      body: jsonEncode({
+    try {
+      // Mengirimkan data order baru ke tabel 'orders'
+      // .select().single() digunakan untuk langsung mengambil baris data yang baru dibuat
+      final response = await _supabase.from('orders').insert({
         'customer_name': customerName,
         'phone_number': phoneNumber,
         'table_number': tableNumber,
@@ -75,105 +69,96 @@ class ApiService {
         'total_payment': totalPayment,
         'payment_method': paymentMethod,
         'branch_id': 1,
-      }),
-    );
+        'status': 'pending', // Status awal pesanan
+      }).select().single();
 
-    if (response.statusCode == 201) {
-      return jsonDecode(response.body);
+      return response;
+    } catch (e) {
+      throw Exception('Gagal membuat order: $e');
     }
-
-    throw Exception('Gagal membuat order');
   }
 
   // =========================
   // RIWAYAT PESANAN
   // =========================
-  static Future<List<dynamic>> getOrderHistory(
-    String phoneNumber,
-  ) async {
-    final response = await http.get(
-      Uri.parse(
-        '$baseUrl/orders/history/$phoneNumber',
-      ),
-    );
-
-    if (response.statusCode == 200) {
-      final data = jsonDecode(response.body);
-
-      return data['data'];
+  static Future<List<dynamic>> getOrderHistory(String phoneNumber) async {
+    try {
+      // Mengambil semua order berdasarkan nomor telepon customer
+      final data = await _supabase
+          .from('orders')
+          .select()
+          .eq('phone_number', phoneNumber)
+          .order('created_at', ascending: false); // Diurutkan dari yang terbaru
+      
+      return data;
+    } catch (e) {
+      throw Exception('Gagal mengambil riwayat pesanan: $e');
     }
-
-    throw Exception(
-      'Gagal mengambil riwayat pesanan',
-    );
   }
 
   // =========================
   // DETAIL PESANAN
   // =========================
-  static Future<Map<String, dynamic>> getOrderDetail(
-    String orderId,
-  ) async {
-    final response = await http.get(
-      Uri.parse(
-        '$baseUrl/orders/$orderId',
-      ),
-    );
-
-    if (response.statusCode == 200) {
-      final data = jsonDecode(response.body);
-
-      return data['data'];
+  static Future<Map<String, dynamic>> getOrderDetail(String orderId) async {
+    try {
+      final data = await _supabase
+          .from('orders')
+          .select()
+          .eq('id', orderId)
+          .single();
+      
+      return data;
+    } catch (e) {
+      throw Exception('Gagal mengambil detail pesanan: $e');
     }
-
-    throw Exception(
-      'Gagal mengambil detail pesanan',
-    );
   }
 
   // =========================
-  // STATUS PESANAN
+  // STATUS PESANAN (One-time fetch)
   // =========================
-  static Future<Map<String, dynamic>> getOrderStatus(
-    String orderId,
-  ) async {
-    final response = await http.get(
-      Uri.parse(
-        '$baseUrl/orders/$orderId/status',
-      ),
-    );
-
-    if (response.statusCode == 200) {
-      return jsonDecode(response.body);
+  static Future<Map<String, dynamic>> getOrderStatus(String orderId) async {
+    try {
+      final data = await _supabase
+          .from('orders')
+          .select('status')
+          .eq('id', orderId)
+          .single();
+      
+      return data;
+    } catch (e) {
+      throw Exception('Gagal mengambil status pesanan: $e');
     }
+  }
 
-    throw Exception(
-      'Gagal mengambil status pesanan',
-    );
+  // ============================================================
+  // STATUS PESANAN REAL-TIME (STREAM)
+  // Tambahan fitur untuk mendeteksi perubahan status secara otomatis
+  // ============================================================
+  static Stream<List<Map<String, dynamic>>> streamOrderStatus(String orderId) {
+    return _supabase
+        .from('orders')
+        .stream(primaryKey: ['id'])
+        .eq('id', orderId);
   }
 
   // =========================
   // CANCEL ORDER
   // =========================
-  static Future<void> cancelOrder(
-    String orderId,
-  ) async {
-    final response = await http.post(
-      Uri.parse(
-        '$baseUrl/orders/$orderId/cancel',
-      ),
-    );
-
-    if (response.statusCode != 200) {
-      throw Exception(
-        'Gagal membatalkan pesanan',
-      );
+  static Future<void> cancelOrder(String orderId) async {
+    try {
+      await _supabase
+          .from('orders')
+          .update({'status': 'cancelled'})
+          .eq('id', orderId);
+    } catch (e) {
+      throw Exception('Gagal membatalkan pesanan: $e');
     }
   }
 
-  // =========================
-  // MIDTRANS
-  // =========================
+  // ============================================================
+  // MIDTRANS TOKEN
+  // Tetap menggunakan HTTP karena pembuatan token membutuhkan server-side secure key
+  // ============================================================
   static Future<String> getMidtransToken({
     required String orderId,
     required int total,
@@ -182,9 +167,7 @@ class ApiService {
     required String paymentType,
   }) async {
     final response = await http.post(
-      Uri.parse(
-        'http://127.0.0.1:8000/api/midtrans/token',
-      ),
+      Uri.parse('$webBackendUrl/midtrans/token'),
       headers: {
         'Content-Type': 'application/json',
       },
@@ -199,12 +182,9 @@ class ApiService {
 
     if (response.statusCode == 200) {
       final data = jsonDecode(response.body);
-
       return data['token'];
     }
 
-    throw Exception(
-      'Gagal mengambil token Midtrans',
-    );
+    throw Exception('Gagal mengambil token Midtrans');
   }
 }
