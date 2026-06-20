@@ -431,12 +431,46 @@ class _MenuScreenState extends State<MenuScreen> {
           children: [
             Expanded(
               child: Container(
+                width: double.infinity,
                 decoration: const BoxDecoration(
                   color: Color(0xFFEEEEEE),
                   borderRadius: BorderRadius.vertical(top: Radius.circular(16)),
                 ),
-                child: const Center(
-                  child: Icon(Icons.image, color: Colors.grey),
+                child: ClipRRect(
+                  // ClipRRect berfungsi agar ujung gambar ikut melengkung rapi
+                  borderRadius: const BorderRadius.vertical(
+                    top: Radius.circular(16),
+                  ),
+                  child:
+                      item['image_url'] != null &&
+                          item['image_url'].toString().isNotEmpty
+                      ? Image.network(
+                          item['image_url'],
+                          fit: BoxFit.cover,
+                          loadingBuilder: (context, child, loadingProgress) {
+                            if (loadingProgress == null) return child;
+                            return const Center(
+                              child: SizedBox(
+                                width: 20,
+                                height: 20,
+                                child: CircularProgressIndicator(
+                                  strokeWidth: 2,
+                                ),
+                              ),
+                            );
+                          },
+                          errorBuilder: (context, error, stackTrace) {
+                            return const Center(
+                              child: Icon(
+                                Icons.broken_image,
+                                color: Colors.grey,
+                              ),
+                            );
+                          },
+                        )
+                      : const Center(
+                          child: Icon(Icons.image, color: Colors.grey),
+                        ),
                 ),
               ),
             ),

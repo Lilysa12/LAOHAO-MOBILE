@@ -12,7 +12,7 @@ class StatusPesananScreen extends StatefulWidget {
 class _StatusPesananScreenState extends State<StatusPesananScreen> {
   final Color primaryRed = const Color(0xFF750300);
   final Color darkGreen = const Color(0xFF165C39);
-  
+
   // Instance Supabase
   final _supabase = Supabase.instance.client;
   String _userContact = "";
@@ -43,7 +43,11 @@ class _StatusPesananScreenState extends State<StatusPesananScreen> {
     } else {
       if (mounted) {
         ScaffoldMessenger.of(context).showSnackBar(
-          const SnackBar(content: Text('Gagal membuka WhatsApp. Pastikan aplikasi WhatsApp terinstal.')),
+          const SnackBar(
+            content: Text(
+              'Gagal membuka WhatsApp. Pastikan aplikasi WhatsApp terinstal.',
+            ),
+          ),
         );
       }
     }
@@ -60,12 +64,14 @@ class _StatusPesananScreenState extends State<StatusPesananScreen> {
         automaticallyImplyLeading: false,
         title: const Text(
           'Status Pesanan',
-          style: TextStyle(color: Colors.black87, fontWeight: FontWeight.bold, fontSize: 16),
+          style: TextStyle(
+            color: Colors.black87,
+            fontWeight: FontWeight.bold,
+            fontSize: 16,
+          ),
         ),
       ),
-      body: _userContact.isEmpty
-          ? const Center(child: CircularProgressIndicator())
-          : _buildRealTimeOrderStatus(),
+      body: _buildRealTimeOrderStatus(),
     );
   }
 
@@ -73,7 +79,7 @@ class _StatusPesananScreenState extends State<StatusPesananScreen> {
   Widget _buildRealTimeOrderStatus() {
     return StreamBuilder<List<Map<String, dynamic>>>(
       // Memantau tabel 'orders' khusus untuk kontak user ini secara live!
-      stream: _supabase.from('orders').stream(primaryKey: ['id']).eq('phone_number', _userContact),
+      stream: _supabase.from('orders').stream(primaryKey: ['id']),
       builder: (context, snapshot) {
         if (snapshot.connectionState == ConnectionState.waiting) {
           return const Center(child: CircularProgressIndicator());
@@ -90,7 +96,7 @@ class _StatusPesananScreenState extends State<StatusPesananScreen> {
         // Urutkan data agar pesanan terbaru ada di paling atas
         final orders = List<Map<String, dynamic>>.from(snapshot.data!);
         orders.sort((a, b) => b['created_at'].compareTo(a['created_at']));
-        
+
         final latestOrder = orders.first;
         final String status = latestOrder['status'] ?? 'pending';
         final String items = latestOrder['items'] ?? '';
@@ -121,7 +127,10 @@ class _StatusPesananScreenState extends State<StatusPesananScreen> {
         children: [
           Icon(Icons.receipt_long, size: 80, color: Colors.grey.shade300),
           const SizedBox(height: 16),
-          const Text('Belum ada pesanan aktif.', style: TextStyle(color: Colors.grey, fontSize: 16)),
+          const Text(
+            'Belum ada pesanan aktif.',
+            style: TextStyle(color: Colors.grey, fontSize: 16),
+          ),
         ],
       ),
     );
@@ -163,7 +172,10 @@ class _StatusPesananScreenState extends State<StatusPesananScreen> {
 
     return Container(
       padding: const EdgeInsets.all(20),
-      decoration: BoxDecoration(color: Colors.white, borderRadius: BorderRadius.circular(16)),
+      decoration: BoxDecoration(
+        color: Colors.white,
+        borderRadius: BorderRadius.circular(16),
+      ),
       child: Row(
         children: [
           CircleAvatar(
@@ -176,12 +188,25 @@ class _StatusPesananScreenState extends State<StatusPesananScreen> {
             child: Column(
               crossAxisAlignment: CrossAxisAlignment.start,
               children: [
-                Text(statusText, style: TextStyle(color: statusColor, fontWeight: FontWeight.bold, fontSize: 18)),
+                Text(
+                  statusText,
+                  style: TextStyle(
+                    color: statusColor,
+                    fontWeight: FontWeight.bold,
+                    fontSize: 18,
+                  ),
+                ),
                 const SizedBox(height: 4),
-                Text('Meja $table', style: const TextStyle(color: Colors.grey, fontWeight: FontWeight.w600)),
+                Text(
+                  'Meja $table',
+                  style: const TextStyle(
+                    color: Colors.grey,
+                    fontWeight: FontWeight.w600,
+                  ),
+                ),
               ],
             ),
-          )
+          ),
         ],
       ),
     );
@@ -190,21 +215,43 @@ class _StatusPesananScreenState extends State<StatusPesananScreen> {
   Widget _buildOrderDetails(String items, int total) {
     return Container(
       padding: const EdgeInsets.all(20),
-      decoration: BoxDecoration(color: Colors.white, borderRadius: BorderRadius.circular(16)),
+      decoration: BoxDecoration(
+        color: Colors.white,
+        borderRadius: BorderRadius.circular(16),
+      ),
       child: Column(
         crossAxisAlignment: CrossAxisAlignment.start,
         children: [
-          const Text('Detail Pesanan', style: TextStyle(fontWeight: FontWeight.bold, fontSize: 16)),
+          const Text(
+            'Detail Pesanan',
+            style: TextStyle(fontWeight: FontWeight.bold, fontSize: 16),
+          ),
           const Divider(height: 24),
-          Text(items, style: const TextStyle(height: 1.5, color: Colors.black87)),
+          Text(
+            items,
+            style: const TextStyle(height: 1.5, color: Colors.black87),
+          ),
           const Divider(height: 24),
           Row(
             mainAxisAlignment: MainAxisAlignment.spaceBetween,
             children: [
-              const Text('Total Pembayaran', style: TextStyle(fontWeight: FontWeight.bold, color: Colors.grey)),
-              Text('Rp ${_formatPrice(total)}', style: TextStyle(fontWeight: FontWeight.bold, fontSize: 16, color: primaryRed)),
+              const Text(
+                'Total Pembayaran',
+                style: TextStyle(
+                  fontWeight: FontWeight.bold,
+                  color: Colors.grey,
+                ),
+              ),
+              Text(
+                'Rp ${_formatPrice(total)}',
+                style: TextStyle(
+                  fontWeight: FontWeight.bold,
+                  fontSize: 16,
+                  color: primaryRed,
+                ),
+              ),
             ],
-          )
+          ),
         ],
       ),
     );
@@ -217,16 +264,24 @@ class _StatusPesananScreenState extends State<StatusPesananScreen> {
       child: OutlinedButton.icon(
         onPressed: _launchWhatsApp,
         icon: const Icon(Icons.help_outline, color: Colors.black54),
-        label: const Text('Butuh Bantuan?', style: TextStyle(color: Colors.black87, fontWeight: FontWeight.bold)),
+        label: const Text(
+          'Butuh Bantuan?',
+          style: TextStyle(color: Colors.black87, fontWeight: FontWeight.bold),
+        ),
         style: OutlinedButton.styleFrom(
           side: BorderSide(color: Colors.grey.shade300),
-          shape: RoundedRectangleBorder(borderRadius: BorderRadius.circular(12)),
+          shape: RoundedRectangleBorder(
+            borderRadius: BorderRadius.circular(12),
+          ),
         ),
       ),
     );
   }
 
   String _formatPrice(int price) {
-    return price.toString().replaceAllMapped(RegExp(r'(\d{1,3})(?=(\d{3})+(?!\d))'), (m) => '${m[1]}.');
+    return price.toString().replaceAllMapped(
+      RegExp(r'(\d{1,3})(?=(\d{3})+(?!\d))'),
+      (m) => '${m[1]}.',
+    );
   }
 }
