@@ -1,4 +1,5 @@
 import 'package:flutter/material.dart';
+import 'package:supabase_flutter/supabase_flutter.dart';
 import '../services/api_service.dart';
 import 'checkout_screen.dart';
 import 'detail_menu_screen.dart';
@@ -28,26 +29,45 @@ class _MenuScreenState extends State<MenuScreen> {
   Future<void> loadMenus() async {
     try {
       final menus = await ApiService.getMenus();
-
-      print('JUMLAH MENU: ${menus.length}');
-
+      print('JUMLAH MENU DARI LARAVEL: ${menus.length}');
       setState(() {
         allMenuItems = List<Map<String, dynamic>>.from(menus);
-
         isLoading = false;
       });
     } catch (e) {
-      print('ERROR API: $e');
+      print('LARAVEL EROR, BELOK LANGSUNG KE DATABASE PUSAT SUPABASE: $e');
+      try {
+        final supabaseUrl = 'https://supabase.com/dashboard/project/jxeaplzfgydytostlvmi';
+        final supabaseAnonKey = 'eyJhbGciOiJIUzI1NiIsInR5cCI6IkpXVCJ9.eyJpc3MiOiJzdXBhYmFzZSIsInJlZiI6Imp4ZWFwbHpmZ3lkeXRvc3Rsdm1pIiwicm9sZSI6ImFub24iLCJpYXQiOjE3NzU5ODE1MzMsImV4cCI6MjA5MTU1NzUzM30.rdITJUsZwc-kX029j39TiyMDlTEYyPtUF1xsrBPli3s';
 
-      setState(() {
-        isLoading = false;
-      });
+        if (!Supabase.instance.client.headers.containsKey('Authorization')) {
+          await Supabase.initialize(url: supabaseUrl, anonKey: supabaseAnonKey);
+        }
+
+        final List<dynamic> dataMenusAsli = await Supabase.instance.client
+            .from('menus')
+            .select()
+            .order('id', ascending: true);
+
+        print(
+          'SUKSES BYPASS! JUMLAH MENU ASLI SUPABASE: ${dataMenusAsli.length}',
+        );
+
+        setState(() {
+          allMenuItems = List<Map<String, dynamic>>.from(dataMenusAsli);
+          isLoading = false;
+        });
+      } catch (supabaseError) {
+        print('Koneksi Supabase Darurat Gagal: $supabaseError');
+        setState(() {
+          isLoading = false;
+        });
+      }
     }
   }
 
   final Color primaryRed = const Color(0xFF750300);
 
-  // FIX: Helper format harga ribuan (27000 → "27.000")
   String _formatPrice(int price) {
     return price.toString().replaceAllMapped(
       RegExp(r'(\d{1,3})(?=(\d{3})+(?!\d))'),
@@ -59,12 +79,9 @@ class _MenuScreenState extends State<MenuScreen> {
     'Main Dish',
     'Snack',
     'Dimsum',
-    'Toast',
     'Hot Drink',
     'Cold Drink',
     'Ice & Dessert',
-    'Yuzu Series',
-    'Havana Series',
   ];
 
   void _navigateToCheckout() async {
@@ -112,6 +129,7 @@ class _MenuScreenState extends State<MenuScreen> {
     if (isLoading) {
       return const Scaffold(body: Center(child: CircularProgressIndicator()));
     }
+
     List<Map<String, dynamic>> filteredMenu = allMenuItems
         .where((item) => item['category'] == selectedCategory)
         .toList();
@@ -259,7 +277,6 @@ class _MenuScreenState extends State<MenuScreen> {
     );
   }
 
-  // FIX: price sekarang pakai int string tanpa titik, diformat oleh _formatPrice
   Widget _buildPromoCard(
     String title,
     String desc,
@@ -306,7 +323,19 @@ class _MenuScreenState extends State<MenuScreen> {
                   top: Radius.circular(16),
                 ),
               ),
-              child: const Center(child: Icon(Icons.image, color: Colors.grey)),
+              child: ClipRRect(
+                borderRadius: const BorderRadius.vertical(
+                  top: Radius.circular(16),
+                ),
+                child: Image.network(
+                  'https://photos.smugmug.com/photos/i-VTWKsSr/0/LB4rdW49jvWwTrxq8jGS4bpPRfjfpGdkmftH7Zf2K/L/i-VTWKsSr-L.jpg',
+                  width: double.infinity,
+                  fit: BoxFit.cover,
+                  errorBuilder: (context, error, stackTrace) => const Center(
+                    child: Icon(Icons.image, color: Colors.grey),
+                  ),
+                ),
+              ),
             ),
             Padding(
               padding: const EdgeInsets.all(12),
@@ -385,6 +414,15 @@ class _MenuScreenState extends State<MenuScreen> {
   }
 
   Widget _buildProductGrid(List<Map<String, dynamic>> menu) {
+    if (menu.isEmpty) {
+      return const Center(
+        child: Padding(
+          padding: EdgeInsets.all(40.0),
+          child: Text('Tidak ada varian menu di kategori ini.'),
+        ),
+      );
+    }
+
     return Padding(
       padding: const EdgeInsets.symmetric(horizontal: 20),
       child: GridView.builder(
@@ -404,6 +442,7 @@ class _MenuScreenState extends State<MenuScreen> {
 
   Widget _buildProductCard(Map<String, dynamic> item) {
     int qty = cartQuantities[item['name']] ?? 0;
+    String? imageUrl = item['image_url'] ?? item['image'];
 
     return InkWell(
       onTap: () => Navigator.push(
@@ -431,12 +470,49 @@ class _MenuScreenState extends State<MenuScreen> {
           children: [
             Expanded(
               child: Container(
+                width: double.infinity,
                 decoration: const BoxDecoration(
                   color: Color(0xFFEEEEEE),
                   borderRadius: BorderRadius.vertical(top: Radius.circular(16)),
                 ),
-                child: const Center(
-                  child: Icon(Icons.image, color: Colors.grey),
+                child: ClipRRect(
+                  borderRadius: const BorderRadius.vertical(
+                    top: Radius.circular(16),
+                  ),
+                  child: (imageUrl != null && imageUrl.isNotEmpty)
+                      ? Image.network(
+                          imageUrl,
+                          fit: BoxFit.cover,
+                          loadingBuilder: (context, child, loadingProgress) {
+                            if (loadingProgress == null) return child;
+                            return const Center(
+                              child: SizedBox(
+                                width: 20,
+                                height: 20,
+                                child: CircularProgressIndicator(
+                                  strokeWidth: 2,
+                                ),
+                              ),
+                            );
+                          },
+                          errorBuilder: (context, error, stackTrace) {
+                            print("Gagal memuat gambar: $error");
+                            return const Center(
+                              child: Icon(
+                                Icons.broken_image,
+                                color: Colors.grey,
+                                size: 32,
+                              ),
+                            );
+                          },
+                        )
+                      : const Center(
+                          child: Icon(
+                            Icons.image,
+                            color: Colors.grey,
+                            size: 32,
+                          ),
+                        ),
                 ),
               ),
             ),
@@ -446,7 +522,7 @@ class _MenuScreenState extends State<MenuScreen> {
                 crossAxisAlignment: CrossAxisAlignment.start,
                 children: [
                   Text(
-                    item['name'],
+                    item['name'] ?? 'Menu',
                     style: const TextStyle(
                       fontWeight: FontWeight.bold,
                       fontSize: 12,
@@ -455,7 +531,6 @@ class _MenuScreenState extends State<MenuScreen> {
                     overflow: TextOverflow.ellipsis,
                   ),
                   const SizedBox(height: 4),
-                  // FIX: Harga diformat pakai helper
                   Text(
                     'Rp ${_formatPrice(int.parse(item['price'].toString()))}',
                     style: TextStyle(
@@ -545,7 +620,6 @@ class _MenuScreenState extends State<MenuScreen> {
     );
   }
 
-  // FIX: Tinggi dikunci 70, lebar full — identik 100% dengan Home Screen
   Widget _buildFloatingCart() {
     int totalQty = cartQuantities.values.fold(0, (sum, item) => sum + item);
     return SizedBox(
@@ -609,9 +683,10 @@ class _MenuScreenState extends State<MenuScreen> {
                       style: TextStyle(
                         fontWeight: FontWeight.bold,
                         fontSize: 14,
+                        color: Colors.black,
                       ),
                     ),
-                    Icon(Icons.chevron_right, size: 18),
+                    Icon(Icons.chevron_right, size: 18, color: Colors.black),
                   ],
                 ),
               ),
