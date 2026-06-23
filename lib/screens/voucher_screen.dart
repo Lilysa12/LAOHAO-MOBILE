@@ -23,16 +23,12 @@ class _VoucherScreenState extends State<VoucherScreen> {
   Future<void> loadVouchers() async {
     try {
       final data = await ApiService.getVouchers();
-
       setState(() {
         vouchers = data;
         isLoading = false;
       });
-
-      print('JUMLAH VOUCHER: ${data.length}');
     } catch (e) {
-      print('ERROR VOUCHER: $e');
-
+      debugPrint('ERROR VOUCHER: $e');
       setState(() {
         isLoading = false;
       });
@@ -46,7 +42,6 @@ class _VoucherScreenState extends State<VoucherScreen> {
       appBar: AppBar(
         backgroundColor: Colors.transparent,
         elevation: 0,
-        // ✅ REVISI: Logika tombol Back otomatis
         leading: Navigator.canPop(context)
             ? IconButton(
                 icon: const Icon(
@@ -73,52 +68,45 @@ class _VoucherScreenState extends State<VoucherScreen> {
         ],
       ),
       body: isLoading
-    ? const Center(
-        child: CircularProgressIndicator(),
-      )
-    : SingleChildScrollView(
-        child: Padding(
-          padding: const EdgeInsets.symmetric(horizontal: 20.0),
-          child: Column(
-            crossAxisAlignment: CrossAxisAlignment.start,
-            children: [
-              const SizedBox(height: 10),
-              _buildSearchBar(),
-              const SizedBox(height: 20),
-              _buildMainBanner(),
-              const SizedBox(height: 24),
-              _buildSectionHeader(),
-              const SizedBox(height: 16),
-
-              ...vouchers.map((voucher) {
-  return Padding(
-    padding: const EdgeInsets.only(bottom: 16),
-    child: _buildVoucherCard(
-      context,
-      isBestSeller: voucher['id'] == 1,
-      discountValue: voucher['amount'].toString(),
-      discountUnit:
-          voucher['type'] == 'percent'
-              ? '%'
-              : 'Rp',
-      discountLabel:
-          voucher['type'] == 'percent'
-              ? 'OFF'
-              : 'POTONGAN',
-      title: voucher['title'],
-      date: voucher['badge_text'] ??
-          voucher['expiry_date'],
-    ),
-  );
-}).toList(),
-              const SizedBox(height: 24),
-
-              _buildPromoCodeField(context),
-              const SizedBox(height: 40),
-            ],
-          ),
-        ),
-      ),
+          ? const Center(child: CircularProgressIndicator())
+          : SingleChildScrollView(
+              child: Padding(
+                padding: const EdgeInsets.symmetric(horizontal: 20.0),
+                child: Column(
+                  crossAxisAlignment: CrossAxisAlignment.start,
+                  children: [
+                    const SizedBox(height: 10),
+                    _buildSearchBar(),
+                    const SizedBox(height: 20),
+                    _buildMainBanner(),
+                    const SizedBox(height: 24),
+                    _buildSectionHeader(),
+                    const SizedBox(height: 16),
+                    ...vouchers.map((voucher) {
+                      return Padding(
+                        padding: const EdgeInsets.only(bottom: 16),
+                        child: _buildVoucherCard(
+                          context,
+                          isBestSeller: voucher['id'] == 1,
+                          discountValue: voucher['amount'].toString(),
+                          discountUnit: voucher['type'] == 'percent'
+                              ? '%'
+                              : 'Rp',
+                          discountLabel: voucher['type'] == 'percent'
+                              ? 'OFF'
+                              : 'POTONGAN',
+                          title: voucher['title'],
+                          date: voucher['badge_text'] ?? voucher['expiry_date'],
+                        ),
+                      );
+                    }).toList(),
+                    const SizedBox(height: 24),
+                    _buildPromoCodeField(context),
+                    const SizedBox(height: 40),
+                  ],
+                ),
+              ),
+            ),
     );
   }
 
@@ -168,10 +156,10 @@ class _VoucherScreenState extends State<VoucherScreen> {
           ),
         ),
         padding: const EdgeInsets.all(20.0),
-        child: Column(
+        child: const Column(
           crossAxisAlignment: CrossAxisAlignment.start,
           mainAxisAlignment: MainAxisAlignment.center,
-          children: const [
+          children: [
             Text(
               'EKSKLUSIF MEMBER',
               style: TextStyle(
@@ -218,11 +206,33 @@ class _VoucherScreenState extends State<VoucherScreen> {
     required String date,
   }) {
     return InkWell(
-      onTap: () {
-        Navigator.push(
+      onTap: () async {
+        // Menunggu hasil kembalian dari DetailVoucherScreen
+        final result = await Navigator.push(
           context,
           MaterialPageRoute(builder: (context) => const DetailVoucherScreen()),
         );
+
+        // Memunculkan SnackBar Hijau jika nilai kembaliannya true
+        if (result == true && mounted) {
+          ScaffoldMessenger.of(context).showSnackBar(
+            SnackBar(
+              content: const Row(
+                children: [
+                  Icon(Icons.check_circle, color: Colors.white),
+                  SizedBox(width: 12),
+                  Text('Voucher berhasil digunakan!'),
+                ],
+              ),
+              backgroundColor: Colors.green.shade600,
+              behavior: SnackBarBehavior.floating,
+              shape: RoundedRectangleBorder(
+                borderRadius: BorderRadius.circular(10),
+              ),
+              margin: const EdgeInsets.all(16),
+            ),
+          );
+        }
       },
       borderRadius: BorderRadius.circular(16),
       child: Container(
@@ -238,55 +248,69 @@ class _VoucherScreenState extends State<VoucherScreen> {
           ],
         ),
         child: Row(
+          crossAxisAlignment: CrossAxisAlignment.start,
           children: [
             Container(
               width: 100,
               height: 120,
               decoration: BoxDecoration(
-                color: Colors.grey.shade300,
+                color: Colors.grey.shade200,
                 borderRadius: const BorderRadius.only(
                   topLeft: Radius.circular(16),
                   bottomLeft: Radius.circular(16),
                 ),
               ),
-              child: const Icon(Icons.image, color: Colors.grey, size: 40),
+              child: const Icon(
+                Icons.local_offer,
+                color: Colors.grey,
+                size: 40,
+              ),
             ),
-            Padding(
-              padding: const EdgeInsets.symmetric(horizontal: 8.0),
-              child: SizedBox(
-                width: 65,
-                child: Column(
-                  mainAxisAlignment: MainAxisAlignment.center,
-                  crossAxisAlignment: CrossAxisAlignment.start,
-                  children: [
-                    if (isBestSeller)
-                      Container(
-                        margin: const EdgeInsets.only(bottom: 4),
-                        padding: const EdgeInsets.symmetric(
-                          horizontal: 4,
-                          vertical: 2,
-                        ),
-                        decoration: BoxDecoration(
-                          color: const Color(0xFFFDC424),
-                          borderRadius: BorderRadius.circular(4),
-                        ),
-                        child: const Text(
-                          'BEST\nSELLER',
-                          style: TextStyle(
-                            fontSize: 7,
-                            fontWeight: FontWeight.bold,
-                            height: 1.1,
-                          ),
+
+            // ✅ PERBAIKAN BUG OVERFLOW: Lebar ditambah dari 75 jadi 95
+            Container(
+              width: 95,
+              padding: const EdgeInsets.symmetric(
+                horizontal: 10.0,
+                vertical: 12.0,
+              ),
+              child: Column(
+                mainAxisAlignment: MainAxisAlignment.center,
+                crossAxisAlignment: CrossAxisAlignment.start,
+                children: [
+                  if (isBestSeller)
+                    Container(
+                      margin: const EdgeInsets.only(bottom: 4),
+                      padding: const EdgeInsets.symmetric(
+                        horizontal: 4,
+                        vertical: 2,
+                      ),
+                      decoration: BoxDecoration(
+                        color: const Color(0xFFFDC424),
+                        borderRadius: BorderRadius.circular(4),
+                      ),
+                      child: const Text(
+                        'BEST\nSELLER',
+                        style: TextStyle(
+                          fontSize: 7,
+                          fontWeight: FontWeight.bold,
+                          height: 1.1,
                         ),
                       ),
-                    Row(
+                    ),
+
+                  // ✅ DIBUNGKUS FITTEDBOX: Teks akan otomatis mengecil jika tempatnya kurang!
+                  FittedBox(
+                    fit: BoxFit.scaleDown,
+                    alignment: Alignment.centerLeft,
+                    child: Row(
                       crossAxisAlignment: CrossAxisAlignment.baseline,
                       textBaseline: TextBaseline.alphabetic,
                       children: [
                         Text(
                           discountValue,
                           style: const TextStyle(
-                            fontSize: 20,
+                            fontSize: 18,
                             fontWeight: FontWeight.bold,
                             color: Color(0xFF750300),
                           ),
@@ -294,25 +318,28 @@ class _VoucherScreenState extends State<VoucherScreen> {
                         Text(
                           discountUnit,
                           style: const TextStyle(
-                            fontSize: 12,
+                            fontSize: 10,
                             fontWeight: FontWeight.bold,
                             color: Color(0xFF750300),
                           ),
                         ),
                       ],
                     ),
-                    Text(
-                      discountLabel,
-                      style: const TextStyle(
-                        fontSize: 8,
-                        color: Colors.grey,
-                        fontWeight: FontWeight.bold,
-                      ),
+                  ),
+
+                  Text(
+                    discountLabel,
+                    style: const TextStyle(
+                      fontSize: 8,
+                      color: Colors.grey,
+                      fontWeight: FontWeight.bold,
                     ),
-                  ],
-                ),
+                  ),
+                ],
               ),
             ),
+
+            // Kolom Kanan: Judul & Tanggal
             Expanded(
               child: Padding(
                 padding: const EdgeInsets.only(
@@ -401,11 +428,11 @@ class _VoucherScreenState extends State<VoucherScreen> {
           color: Colors.grey.shade200,
           borderRadius: BorderRadius.circular(12),
         ),
-        child: Row(
+        child: const Row(
           children: [
-            const Icon(Icons.confirmation_number_outlined, color: Colors.grey),
-            const SizedBox(width: 12),
-            const Expanded(
+            Icon(Icons.confirmation_number_outlined, color: Colors.grey),
+            SizedBox(width: 12),
+            Expanded(
               child: Text(
                 'Punya kode promo?',
                 style: TextStyle(color: Colors.black87, fontSize: 13),
@@ -414,7 +441,7 @@ class _VoucherScreenState extends State<VoucherScreen> {
             Text(
               'Masukkan di sini',
               style: TextStyle(
-                color: const Color(0xFF750300),
+                color: Color(0xFF750300),
                 fontWeight: FontWeight.bold,
                 fontSize: 13,
               ),

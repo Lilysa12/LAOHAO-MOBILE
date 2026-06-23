@@ -1,11 +1,11 @@
 import 'package:flutter/material.dart';
+import 'package:shared_preferences/shared_preferences.dart';
 import 'home_screen.dart';
 import 'akun_screen.dart';
 import 'voucher_screen.dart';
 import 'menu_screen.dart';
 import 'status_pesanan_screen.dart';
 
-// Hapus import riwayat_pesanan_screen jika tidak dipanggil langsung di sini
 class MainScreen extends StatefulWidget {
   final int initialIndex;
   const MainScreen({super.key, this.initialIndex = 0});
@@ -16,33 +16,42 @@ class MainScreen extends StatefulWidget {
 
 class _MainScreenState extends State<MainScreen> {
   late int _currentIndex;
+  String _tableNumber = '';
 
   @override
   void initState() {
     super.initState();
     _currentIndex = widget.initialIndex;
+    _loadTableNumber();
   }
 
-  // ✅ PENTING: Gunakan List<Widget> yang selalu fresh saat dipanggil
-  final List<Widget> _pages = [
-    const HomeScreen(),
-    const MenuScreen(),
-    const VoucherScreen(),
-    const StatusPesananScreen(),
-    const AkunScreen(),
-  ];
+  Future<void> _loadTableNumber() async {
+    final prefs = await SharedPreferences.getInstance();
+    setState(() {
+      _tableNumber = prefs.getString('table_number') ?? '';
+    });
+  }
 
   @override
   Widget build(BuildContext context) {
+    final List<Widget> pages = [
+      const HomeScreen(),
+      const MenuScreen(),
+      const VoucherScreen(),
+      StatusPesananScreen(tableNumber: _tableNumber),
+      const AkunScreen(),
+    ];
+
     return Scaffold(
-      // IndexedStack di sini sudah cukup, jangan buat lagi di HomeScreen
-      body: IndexedStack(index: _currentIndex, children: _pages),
+      body: IndexedStack(index: _currentIndex, children: pages),
       bottomNavigationBar: BottomNavigationBar(
         type: BottomNavigationBarType.fixed,
         currentIndex: _currentIndex,
         selectedItemColor: const Color(0xFF750300),
         unselectedItemColor: Colors.grey,
         onTap: (index) {
+          // ✅ Refresh tableNumber setiap kali tab Pesanan dibuka
+          if (index == 3) _loadTableNumber();
           setState(() {
             _currentIndex = index;
           });

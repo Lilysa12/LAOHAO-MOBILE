@@ -7,7 +7,7 @@ class ApiService {
   static final SupabaseClient _supabase = Supabase.instance.client;
 
   // URL untuk endpoint eksternal seperti Midtrans
-  static const String webBackendUrl = 'http://127.0.0.1:8000/api';
+  static const String webBackendUrl = '/api';
 
   // =========================
   // MENU
@@ -60,17 +60,21 @@ class ApiService {
     try {
       // Mengirimkan data order baru ke tabel 'orders'
       // .select().single() digunakan untuk langsung mengambil baris data yang baru dibuat
-      final response = await _supabase.from('orders').insert({
-        'customer_name': customerName,
-        'phone_number': phoneNumber,
-        'table_number': tableNumber,
-        'items': items,
-        'subtotal': subtotal,
-        'total_payment': totalPayment,
-        'payment_method': paymentMethod,
-        'branch_id': 1,
-        'status': 'pending', // Status awal pesanan
-      }).select().single();
+      final response = await _supabase
+          .from('orders')
+          .insert({
+            'customer_name': customerName,
+            'phone_number': phoneNumber,
+            'table_number': tableNumber,
+            'items': items,
+            'subtotal': subtotal,
+            'total_payment': totalPayment,
+            'payment_method': paymentMethod,
+            'branch_id': 1,
+            'status': 'pending', // Status awal pesanan
+          })
+          .select()
+          .single();
 
       return response;
     } catch (e) {
@@ -89,7 +93,7 @@ class ApiService {
           .select()
           .eq('phone_number', phoneNumber)
           .order('created_at', ascending: false); // Diurutkan dari yang terbaru
-      
+
       return data;
     } catch (e) {
       throw Exception('Gagal mengambil riwayat pesanan: $e');
@@ -106,7 +110,7 @@ class ApiService {
           .select()
           .eq('id', orderId)
           .single();
-      
+
       return data;
     } catch (e) {
       throw Exception('Gagal mengambil detail pesanan: $e');
@@ -123,7 +127,7 @@ class ApiService {
           .select('status')
           .eq('id', orderId)
           .single();
-      
+
       return data;
     } catch (e) {
       throw Exception('Gagal mengambil status pesanan: $e');
@@ -168,9 +172,7 @@ class ApiService {
   }) async {
     final response = await http.post(
       Uri.parse('$webBackendUrl/midtrans/token'),
-      headers: {
-        'Content-Type': 'application/json',
-      },
+      headers: {'Content-Type': 'application/json'},
       body: jsonEncode({
         'order_id': orderId,
         'total': total,

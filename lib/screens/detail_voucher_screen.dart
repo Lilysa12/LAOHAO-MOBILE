@@ -18,7 +18,11 @@ class DetailVoucherScreen extends StatelessWidget {
         ),
         title: const Text(
           'Detail Voucher',
-          style: TextStyle(color: primaryRed, fontWeight: FontWeight.bold, fontSize: 18),
+          style: TextStyle(
+            color: primaryRed,
+            fontWeight: FontWeight.bold,
+            fontSize: 18,
+          ),
         ),
       ),
       body: SingleChildScrollView(
@@ -26,7 +30,7 @@ class DetailVoucherScreen extends StatelessWidget {
           children: [
             // Header: Gambar Voucher (Placeholder)
             _buildImageHeader(primaryRed),
-            
+
             Padding(
               padding: const EdgeInsets.all(24.0),
               child: Column(
@@ -42,7 +46,10 @@ class DetailVoucherScreen extends StatelessWidget {
                   const SizedBox(height: 32),
                   _buildTermsAndConditions(),
                   const SizedBox(height: 40),
-                  _buildActionButton(primaryRed),
+                  _buildActionButton(
+                    context,
+                    primaryRed,
+                  ), // ✅ Kirim context agar bisa pop
                   const SizedBox(height: 40),
                 ],
               ),
@@ -77,7 +84,11 @@ class DetailVoucherScreen extends StatelessWidget {
             ),
             child: const Text(
               'DISKON 50%',
-              style: TextStyle(color: Colors.white, fontWeight: FontWeight.bold, fontSize: 12),
+              style: TextStyle(
+                color: Colors.white,
+                fontWeight: FontWeight.bold,
+                fontSize: 12,
+              ),
             ),
           ),
         ),
@@ -95,14 +106,21 @@ class DetailVoucherScreen extends StatelessWidget {
             children: [
               Text(
                 'Diskon 50%\nMinuman Favorit',
-                style: TextStyle(fontSize: 22, fontWeight: FontWeight.bold, height: 1.2),
+                style: TextStyle(
+                  fontSize: 22,
+                  fontWeight: FontWeight.bold,
+                  height: 1.2,
+                ),
               ),
               SizedBox(height: 8),
               Row(
                 children: [
                   Icon(Icons.calendar_today, size: 14, color: Colors.grey),
                   SizedBox(width: 6),
-                  Text('Berlaku s.d. 30 Nov 2024', style: TextStyle(color: Colors.grey, fontSize: 13)),
+                  Text(
+                    'Berlaku s.d. 30 Nov 2024',
+                    style: TextStyle(color: Colors.grey, fontSize: 13),
+                  ),
                 ],
               ),
             ],
@@ -123,14 +141,29 @@ class DetailVoucherScreen extends StatelessWidget {
   Widget _buildInfoCards() {
     return Row(
       children: [
-        _buildSmallInfoCard('assets/icons/tipe.png', 'TIPE', 'Dine-in Only'),
+        _buildSmallInfoCard(
+          'assets/icons/tipe.png',
+          'TIPE',
+          'Dine-in Only',
+          Icons.restaurant,
+        ),
         const SizedBox(width: 16),
-        _buildSmallInfoCard('assets/icons/limit.png', 'LIMIT', 'Maks. 25rb'),
+        _buildSmallInfoCard(
+          'assets/icons/limit.png',
+          'LIMIT',
+          'Maks. 25rb',
+          Icons.money_off,
+        ),
       ],
     );
   }
 
-  Widget _buildSmallInfoCard(String iconPath, String label, String value) {
+  Widget _buildSmallInfoCard(
+    String iconPath,
+    String label,
+    String value,
+    IconData fallbackIcon,
+  ) {
     return Expanded(
       child: Container(
         padding: const EdgeInsets.all(12),
@@ -140,13 +173,33 @@ class DetailVoucherScreen extends StatelessWidget {
         ),
         child: Row(
           children: [
-            Image.asset(iconPath, width: 32, height: 32),
+            // ✅ Beri pengaman ErrorBuilder jika gambar tidak ada
+            Image.asset(
+              iconPath,
+              width: 32,
+              height: 32,
+              errorBuilder: (context, error, stackTrace) =>
+                  Icon(fallbackIcon, size: 32, color: Colors.grey.shade600),
+            ),
             const SizedBox(width: 12),
             Column(
               crossAxisAlignment: CrossAxisAlignment.start,
               children: [
-                Text(label, style: const TextStyle(fontSize: 9, color: Colors.grey, fontWeight: FontWeight.bold)),
-                Text(value, style: const TextStyle(fontSize: 12, fontWeight: FontWeight.bold)),
+                Text(
+                  label,
+                  style: const TextStyle(
+                    fontSize: 9,
+                    color: Colors.grey,
+                    fontWeight: FontWeight.bold,
+                  ),
+                ),
+                Text(
+                  value,
+                  style: const TextStyle(
+                    fontSize: 12,
+                    fontWeight: FontWeight.bold,
+                  ),
+                ),
               ],
             ),
           ],
@@ -159,11 +212,26 @@ class DetailVoucherScreen extends StatelessWidget {
     return Column(
       crossAxisAlignment: CrossAxisAlignment.start,
       children: [
-        const Text('Cara Penggunaan', style: TextStyle(fontSize: 16, fontWeight: FontWeight.bold)),
+        const Text(
+          'Cara Penggunaan',
+          style: TextStyle(fontSize: 16, fontWeight: FontWeight.bold),
+        ),
         const SizedBox(height: 16),
-        _buildStepItem(primaryRed, '1', 'Pilih menu favorit Anda di kasir atau melalui menu digital.'),
-        _buildStepItem(primaryRed, '2', 'Klik tombol Gunakan Voucher pada layar detail voucher ini.'),
-        _buildStepItem(primaryRed, '3', 'Scan kode QR yang diberikan oleh kasir Laoban Kopitiam.'),
+        _buildStepItem(
+          primaryRed,
+          '1',
+          'Pilih menu favorit Anda di kasir atau melalui menu digital.',
+        ),
+        _buildStepItem(
+          primaryRed,
+          '2',
+          'Klik tombol Gunakan Voucher pada layar detail voucher ini.',
+        ),
+        _buildStepItem(
+          primaryRed,
+          '3',
+          'Scan kode QR yang diberikan oleh kasir Laoban Kopitiam.',
+        ),
       ],
     );
   }
@@ -177,7 +245,14 @@ class DetailVoucherScreen extends StatelessWidget {
           CircleAvatar(
             radius: 12,
             backgroundColor: primaryRed,
-            child: Text(number, style: const TextStyle(color: Colors.white, fontSize: 12, fontWeight: FontWeight.bold)),
+            child: Text(
+              number,
+              style: const TextStyle(
+                color: Colors.white,
+                fontSize: 12,
+                fontWeight: FontWeight.bold,
+              ),
+            ),
           ),
           const SizedBox(width: 12),
           Expanded(child: Text(text, style: const TextStyle(fontSize: 14))),
@@ -196,12 +271,23 @@ class DetailVoucherScreen extends StatelessWidget {
       child: Column(
         crossAxisAlignment: CrossAxisAlignment.start,
         children: [
-          const Text('Syarat & Ketentuan', style: TextStyle(fontWeight: FontWeight.bold, fontSize: 15)),
+          const Text(
+            'Syarat & Ketentuan',
+            style: TextStyle(fontWeight: FontWeight.bold, fontSize: 15),
+          ),
           const SizedBox(height: 12),
-          _buildBulletPoint('Tidak dapat digabungkan dengan promo lain yang sedang berlangsung.'),
-          _buildBulletPoint('Hanya berlaku untuk layanan dine-in dan takeaway (tidak berlaku pesan antar).'),
-          _buildBulletPoint('Maksimal potongan harga adalah Rp 25.000 per transaksi.'),
-          _buildBulletPoint('Berlaku di seluruh outlet Laoban Kopitiam se-Indonesia.'),
+          _buildBulletPoint(
+            'Tidak dapat digabungkan dengan promo lain yang sedang berlangsung.',
+          ),
+          _buildBulletPoint(
+            'Hanya berlaku untuk layanan dine-in dan takeaway (tidak berlaku pesan antar).',
+          ),
+          _buildBulletPoint(
+            'Maksimal potongan harga adalah Rp 25.000 per transaksi.',
+          ),
+          _buildBulletPoint(
+            'Berlaku di seluruh outlet Laoban Kopitiam se-Indonesia.',
+          ),
         ],
       ),
     );
@@ -214,23 +300,40 @@ class DetailVoucherScreen extends StatelessWidget {
         crossAxisAlignment: CrossAxisAlignment.start,
         children: [
           const Text('• ', style: TextStyle(fontWeight: FontWeight.bold)),
-          Expanded(child: Text(text, style: const TextStyle(fontSize: 12, color: Colors.black87))),
+          Expanded(
+            child: Text(
+              text,
+              style: const TextStyle(fontSize: 12, color: Colors.black87),
+            ),
+          ),
         ],
       ),
     );
   }
 
-  Widget _buildActionButton(Color primaryRed) {
+  Widget _buildActionButton(BuildContext context, Color primaryRed) {
     return SizedBox(
       width: double.infinity,
       height: 50,
       child: ElevatedButton(
-        onPressed: () {},
+        onPressed: () {
+          // ✅ KUNCI PERBAIKAN: Lempar nilai 'true' saat kembali ke halaman sebelumnya
+          Navigator.pop(context, true);
+        },
         style: ElevatedButton.styleFrom(
           backgroundColor: primaryRed,
-          shape: RoundedRectangleBorder(borderRadius: BorderRadius.circular(12)),
+          shape: RoundedRectangleBorder(
+            borderRadius: BorderRadius.circular(12),
+          ),
         ),
-        child: const Text('Gunakan Voucher', style: TextStyle(color: Colors.white, fontWeight: FontWeight.bold, fontSize: 16)),
+        child: const Text(
+          'Gunakan Voucher',
+          style: TextStyle(
+            color: Colors.white,
+            fontWeight: FontWeight.bold,
+            fontSize: 16,
+          ),
+        ),
       ),
     );
   }

@@ -3,8 +3,10 @@ import 'package:intl/intl.dart';
 import 'package:pdf/pdf.dart';
 import 'package:pdf/widgets.dart' as pw;
 import 'package:printing/printing.dart';
+import 'package:shared_preferences/shared_preferences.dart';
+import 'status_pesanan_screen.dart';
 
-class PembayaranSelesaiScreen extends StatelessWidget {
+class PembayaranSelesaiScreen extends StatefulWidget {
   final Map<String, int> cartQuantities;
   final int subtotal;
   final double tax;
@@ -26,9 +28,23 @@ class PembayaranSelesaiScreen extends StatelessWidget {
     this.note = '',
   });
 
-  // =======================================================
-  // LOGIKA GENERATE DAN UNDUH STRUK PDF
-  // =======================================================
+  @override
+  State<PembayaranSelesaiScreen> createState() =>
+      _PembayaranSelesaiScreenState();
+}
+
+class _PembayaranSelesaiScreenState extends State<PembayaranSelesaiScreen> {
+  @override
+  void initState() {
+    super.initState();
+    _saveTableNumber();
+  }
+
+  Future<void> _saveTableNumber() async {
+    final prefs = await SharedPreferences.getInstance();
+    await prefs.setString('table_number', widget.noMeja);
+  }
+
   Future<void> _unduhStruk(BuildContext context) async {
     final pdf = pw.Document();
     final String currentTime = DateFormat(
@@ -52,13 +68,12 @@ class PembayaranSelesaiScreen extends StatelessWidget {
                 ),
               ),
               pw.SizedBox(height: 10),
-              pw.Text('Order ID: $orderId'),
-              pw.Text('Meja: $noMeja'),
+              pw.Text('Order ID: ${widget.orderId}'),
+              pw.Text('Meja: ${widget.noMeja}'),
               pw.Text('Waktu: $currentTime'),
-              pw.Text('Metode: $paymentMethod'),
+              pw.Text('Metode: ${widget.paymentMethod}'),
               pw.Divider(borderStyle: pw.BorderStyle.dashed),
-
-              ...cartQuantities.entries.map((e) {
+              ...widget.cartQuantities.entries.map((e) {
                 return pw.Padding(
                   padding: const pw.EdgeInsets.symmetric(vertical: 2),
                   child: pw.Row(
@@ -67,31 +82,29 @@ class PembayaranSelesaiScreen extends StatelessWidget {
                   ),
                 );
               }),
-
-              if (note.isNotEmpty) ...[
+              if (widget.note.isNotEmpty) ...[
                 pw.SizedBox(height: 5),
                 pw.Text(
-                  'Catatan: $note',
+                  'Catatan: ${widget.note}',
                   style: pw.TextStyle(
                     fontSize: 10,
                     fontStyle: pw.FontStyle.italic,
                   ),
                 ),
               ],
-
               pw.Divider(borderStyle: pw.BorderStyle.dashed),
               pw.Row(
                 mainAxisAlignment: pw.MainAxisAlignment.spaceBetween,
                 children: [
                   pw.Text('Subtotal:'),
-                  pw.Text('Rp ${subtotal.toString()}'),
+                  pw.Text('Rp ${widget.subtotal.toString()}'),
                 ],
               ),
               pw.Row(
                 mainAxisAlignment: pw.MainAxisAlignment.spaceBetween,
                 children: [
                   pw.Text('Pajak (10%):'),
-                  pw.Text('Rp ${tax.toInt().toString()}'),
+                  pw.Text('Rp ${widget.tax.toInt().toString()}'),
                 ],
               ),
               pw.Divider(),
@@ -103,7 +116,7 @@ class PembayaranSelesaiScreen extends StatelessWidget {
                     style: pw.TextStyle(fontWeight: pw.FontWeight.bold),
                   ),
                   pw.Text(
-                    'Rp ${finalTotal.toInt().toString()}',
+                    'Rp ${widget.finalTotal.toInt().toString()}',
                     style: pw.TextStyle(fontWeight: pw.FontWeight.bold),
                   ),
                 ],
@@ -118,7 +131,7 @@ class PembayaranSelesaiScreen extends StatelessWidget {
 
     await Printing.layoutPdf(
       onLayout: (PdfPageFormat format) async => pdf.save(),
-      name: 'Struk_LaoHao_$orderId.pdf',
+      name: 'Struk_LaoHao_${widget.orderId}.pdf',
     );
   }
 
@@ -141,7 +154,6 @@ class PembayaranSelesaiScreen extends StatelessWidget {
               crossAxisAlignment: CrossAxisAlignment.center,
               children: [
                 const SizedBox(height: 20),
-
                 Container(
                   width: 80,
                   height: 80,
@@ -166,7 +178,6 @@ class PembayaranSelesaiScreen extends StatelessWidget {
                   ),
                 ),
                 const SizedBox(height: 24),
-
                 const Text(
                   'Pembayaran\nBerhasil!',
                   textAlign: TextAlign.center,
@@ -183,7 +194,6 @@ class PembayaranSelesaiScreen extends StatelessWidget {
                   style: TextStyle(fontSize: 15, color: Color(0xFF6B7280)),
                 ),
                 const SizedBox(height: 32),
-
                 Container(
                   padding: const EdgeInsets.symmetric(
                     vertical: 20,
@@ -213,7 +223,7 @@ class PembayaranSelesaiScreen extends StatelessWidget {
                             ),
                             const SizedBox(height: 4),
                             Text(
-                              orderId,
+                              widget.orderId,
                               style: const TextStyle(
                                 color: Colors.black,
                                 fontSize: 18,
@@ -242,7 +252,7 @@ class PembayaranSelesaiScreen extends StatelessWidget {
                             ),
                             const SizedBox(height: 4),
                             Text(
-                              noMeja,
+                              widget.noMeja,
                               style: const TextStyle(
                                 color: Color(0xFFFDBA2F),
                                 fontSize: 22,
@@ -256,7 +266,6 @@ class PembayaranSelesaiScreen extends StatelessWidget {
                   ),
                 ),
                 const SizedBox(height: 32),
-
                 Row(
                   crossAxisAlignment: CrossAxisAlignment.start,
                   children: [
@@ -310,6 +319,45 @@ class PembayaranSelesaiScreen extends StatelessWidget {
                 ),
                 const SizedBox(height: 40),
 
+                // ✅ TOMBOL LACAK PESANAN (baru, navigasi ke StatusPesananScreen)
+                ElevatedButton(
+                  onPressed: () {
+                    Navigator.pushAndRemoveUntil(
+                      context,
+                      MaterialPageRoute(
+                        builder: (_) =>
+                            StatusPesananScreen(tableNumber: widget.noMeja),
+                      ),
+                      (route) => route.isFirst,
+                    );
+                  },
+                  style: ElevatedButton.styleFrom(
+                    backgroundColor: primaryRed,
+                    minimumSize: const Size(double.infinity, 56),
+                    shape: RoundedRectangleBorder(
+                      borderRadius: BorderRadius.circular(14),
+                    ),
+                    elevation: 0,
+                  ),
+                  child: const Row(
+                    mainAxisAlignment: MainAxisAlignment.center,
+                    children: [
+                      Icon(Icons.receipt_long, color: Colors.white, size: 20),
+                      SizedBox(width: 10),
+                      Text(
+                        'Lacak Pesanan',
+                        style: TextStyle(
+                          color: Colors.white,
+                          fontWeight: FontWeight.w700,
+                          fontSize: 15,
+                        ),
+                      ),
+                    ],
+                  ),
+                ),
+                const SizedBox(height: 12),
+
+                // Unduh Struk (tidak berubah)
                 OutlinedButton(
                   onPressed: () => _unduhStruk(context),
                   style: OutlinedButton.styleFrom(
@@ -346,6 +394,7 @@ class PembayaranSelesaiScreen extends StatelessWidget {
                 ),
                 const SizedBox(height: 20),
 
+                // Pesan Lagi (tidak berubah)
                 TextButton(
                   onPressed: () {
                     Navigator.of(context).popUntil((route) => route.isFirst);
